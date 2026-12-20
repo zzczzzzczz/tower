@@ -3,8 +3,9 @@ local Config = {}
 
 Config.StartCash = 250
 Config.BaseHealth = 20
-Config.FirstCountdown = 20 -- 첫 웨이브 전 준비 시간(초)
-Config.Countdown = 12 -- 웨이브 사이 준비 시간(초)
+Config.FirstCountdown = 10 -- 첫 웨이브 전 준비 시간(초)
+Config.WaveDuration = 25 -- 웨이브 시작 간격(초)
+Config.WaveWarning = 5 -- 다음 웨이브 안내를 표시할 시간(초)
 Config.ResultDelay = 6 -- 승패를 보여 준 뒤 메뉴로 돌아갈 때까지(초)
 Config.CashPerHealth = 0.2 -- 실제로 줄인 체력 1당 각 참가자가 받는 코인
 Config.WaveBonusBase = 50

@@ -260,7 +260,12 @@ local function buildRoomPanel(page: any): (any, (any) -> ())
 			seat.Role.Text = if member and member.UserId == hostId then Text.get("Host") else ""
 		end
 		start.Visible = hostId == player.UserId
-		waiting.Visible = hostId ~= player.UserId
+		start.Active = #inside >= capacity
+		start.Interactable = #inside >= capacity
+		start.AutoButtonColor = #inside >= capacity
+		start.BackgroundColor3 = if #inside >= capacity then Color.Green else Color.Gray
+		waiting.Visible = hostId ~= player.UserId or #inside < capacity
+		waiting.Text = Text.get(if #inside < capacity then "RoomNotReady" else "WaitingHost")
 	end
 end
 

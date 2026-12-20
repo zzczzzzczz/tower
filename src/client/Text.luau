@@ -47,6 +47,10 @@ local STRINGS = {
 		Desc_Sniper = "먼 곳의 적을 강하게 저격",
 
 		Wave = "웨이브 {now}/{max}",
+		Towers = "타워",
+		FirstWave = "첫 웨이브까지 {seconds}초",
+		WaveSoon = "{seconds}초 후 다음 웨이브 시작!",
+		RoomNotReady = "정원이 모두 찬 후 시작할 수 있어요",
 		Base = "기지 {now}/{max}",
 		Coins = "{amount} 코인",
 		NextWave = "다음 웨이브까지 {seconds}초",
@@ -135,6 +139,10 @@ local STRINGS = {
 		Desc_Sniper = "Heavy shots from far away",
 
 		Wave = "Wave {now}/{max}",
+		Towers = "Towers",
+		FirstWave = "First wave in {seconds}s",
+		WaveSoon = "Next wave starts in {seconds}s!",
+		RoomNotReady = "The room must be full to start",
 		Base = "Base {now}/{max}",
 		Coins = "{amount} coins",
 		NextWave = "Next wave in {seconds}s",
