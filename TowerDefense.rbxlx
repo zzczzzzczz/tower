@@ -12,50 +12,86 @@
       </Color3>
     </Properties>
   </Item>
-  <Item class="ReplicatedStorage" referent="1">
+  <Item class="Players" referent="1">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="2">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="2">
+    <Item class="Folder" referent="3">
       <Properties>
         <string name="Name">GameState</string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="3">
+    <Item class="Folder" referent="4">
       <Properties>
         <string name="Name">Remotes</string>
       </Properties>
-      <Item class="RemoteFunction" referent="4">
+      <Item class="RemoteFunction" referent="5">
+        <Properties>
+          <string name="Name">CreateRoom</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="6">
+        <Properties>
+          <string name="Name">JoinRoom</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="7">
+        <Properties>
+          <string name="Name">LeaveRoom</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="8">
         <Properties>
           <string name="Name">PlaceTower</string>
         </Properties>
       </Item>
-      <Item class="RemoteFunction" referent="5">
+      <Item class="RemoteFunction" referent="9">
         <Properties>
           <string name="Name">SellTower</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="6">
+      <Item class="RemoteFunction" referent="10">
+        <Properties>
+          <string name="Name">SetLoadoutSlot</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="11">
         <Properties>
           <string name="Name">SkipCountdown</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="7">
+      <Item class="RemoteFunction" referent="12">
+        <Properties>
+          <string name="Name">StartMatch</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="13">
         <Properties>
           <string name="Name">TowerShot</string>
         </Properties>
       </Item>
-      <Item class="RemoteFunction" referent="8">
+      <Item class="RemoteFunction" referent="14">
         <Properties>
           <string name="Name">UpgradeTower</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="9">
+    <Item class="Folder" referent="15">
+      <Properties>
+        <string name="Name">Rooms</string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="16">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- 게임 밸런스는 대부분 이 파일의 숫자만 바꾸면 조절됩니다.
@@ -65,7 +101,7 @@ Config.StartCash = 250
 Config.BaseHealth = 20
 Config.FirstCountdown = 20 -- 첫 웨이브 전 준비 시간(초)
 Config.Countdown = 12 -- 웨이브 사이 준비 시간(초)
-Config.RestartDelay = 10 -- 게임이 끝난 뒤 다시 시작할 때까지(초)
+Config.ResultDelay = 6 -- 승패를 보여 준 뒤 메뉴로 돌아갈 때까지(초)
 Config.WaveBonusBase = 50
 Config.WaveBonusPerWave = 10
 Config.HealthGrowth = 0.18 -- 웨이브마다 늘어나는 적 체력 비율
@@ -90,45 +126,43 @@ Config.Path = {
 	Vector3.new(75, 0, 40),
 }
 
--- 상점 버튼에 표시되는 순서
-Config.TowerOrder = { "Archer", "Cannon", "Frost", "Sniper" }
+Config.MaxRoomPlayers = 4
+Config.LoadoutSlots = 5
+Config.DefaultLoadout = { "Pistoler", "Grenadier", "Sniper" } -- 처음 들어왔을 때 1번 칸부터 장착
 
--- Levels[1].Cost는 설치 비용, 그 뒤는 업그레이드 비용입니다.
+-- 메인 메뉴의 편성과 상점에 표시되는 순서
+Config.TowerOrder = { "Pistoler", "Grenadier", "Sniper" }
+
+-- Levels[1].Cost는 게임 안에서의 설치 비용, 그 뒤는 업그레이드 비용입니다.
+-- ShopPrice는 메인 메뉴 상점 가격입니다. 아직 정하지 않았으면 비워 둡니다. (예: ShopPrice = 500)
+-- OwnedByDefault가 true면 처음부터 보유합니다.
+-- 이름과 설명은 src/client/Text.luau에 언어별로 있습니다.
 Config.Towers = {
-	Archer = {
-		Name = "궁수",
-		Description = "빠른 단일 공격",
-		Color = Color3.fromRGB(95, 170, 80),
+	Pistoler = {
+		Color = Color3.fromRGB(70, 120, 200),
+		OwnedByDefault = true,
+		ShopPrice = nil,
 		Levels = {
 			{ Cost = 100, Damage = 8, Range = 18, Cooldown = 0.6 },
 			{ Cost = 90, Damage = 14, Range = 20, Cooldown = 0.55 },
 			{ Cost = 200, Damage = 26, Range = 22, Cooldown = 0.45 },
 		},
 	},
-	Cannon = {
-		Name = "대포",
-		Description = "느리지만 범위 공격",
-		Color = Color3.fromRGB(90, 95, 110),
+	Grenadier = {
+		Color = Color3.fromRGB(90, 125, 65),
+		OwnedByDefault = true,
+		ShopPrice = nil,
+		FlightTime = 0.5, -- 수류탄이 날아가는 시간(초)
 		Levels = {
 			{ Cost = 250, Damage = 25, Range = 16, Cooldown = 1.8, Splash = 7 },
 			{ Cost = 200, Damage = 45, Range = 17, Cooldown = 1.7, Splash = 8 },
 			{ Cost = 400, Damage = 90, Range = 19, Cooldown = 1.5, Splash = 9 },
 		},
 	},
-	Frost = {
-		Name = "얼음",
-		Description = "주변 적을 느리게",
-		Color = Color3.fromRGB(110, 200, 240),
-		Levels = {
-			{ Cost = 200, Damage = 4, Range = 15, Cooldown = 1, Splash = 5, Slow = 0.6, SlowTime = 1.5 },
-			{ Cost = 150, Damage = 8, Range = 17, Cooldown = 0.9, Splash = 6, Slow = 0.5, SlowTime = 1.8 },
-			{ Cost = 300, Damage = 15, Range = 19, Cooldown = 0.8, Splash = 7, Slow = 0.4, SlowTime = 2 },
-		},
-	},
 	Sniper = {
-		Name = "저격수",
-		Description = "아주 긴 사거리",
-		Color = Color3.fromRGB(170, 90, 160),
+		Color = Color3.fromRGB(125, 80, 140),
+		OwnedByDefault = true,
+		ShopPrice = nil,
 		Levels = {
 			{ Cost = 400, Damage = 80, Range = 38, Cooldown = 2.4 },
 			{ Cost = 350, Damage = 150, Range = 42, Cooldown = 2.2 },
@@ -139,10 +173,10 @@ Config.Towers = {
 
 -- LeakDamage: 기지에 도착했을 때 깎이는 기지 체력
 Config.Enemies = {
-	Normal = { Name = "일반", Health = 30, Speed = 10, Reward = 8, LeakDamage = 1, Size = 3, Color = Color3.fromRGB(220, 80, 70) },
-	Fast = { Name = "돌격병", Health = 20, Speed = 18, Reward = 7, LeakDamage = 1, Size = 2.2, Color = Color3.fromRGB(245, 200, 60) },
-	Tank = { Name = "탱커", Health = 150, Speed = 6, Reward = 25, LeakDamage = 3, Size = 4.5, Color = Color3.fromRGB(110, 80, 160) },
-	Boss = { Name = "보스", Health = 1200, Speed = 5, Reward = 200, LeakDamage = 10, Size = 7, Color = Color3.fromRGB(60, 30, 40) },
+	Normal = { Health = 30, Speed = 10, Reward = 8, LeakDamage = 1, Size = 3, Color = Color3.fromRGB(220, 80, 70) },
+	Fast = { Health = 20, Speed = 18, Reward = 7, LeakDamage = 1, Size = 2.2, Color = Color3.fromRGB(245, 200, 60) },
+	Tank = { Health = 150, Speed = 6, Reward = 25, LeakDamage = 3, Size = 4.5, Color = Color3.fromRGB(110, 80, 160) },
+	Boss = { Health = 1200, Speed = 5, Reward = 200, LeakDamage = 10, Size = 7, Color = Color3.fromRGB(60, 30, 40) },
 }
 
 -- 각 웨이브는 { 적 종류, 마릿수, 나오는 간격(초) } 묶음을 순서대로 내보냅니다.
@@ -168,7 +202,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Path</string>
           <string name="Source"><![CDATA[-- 길 위의 위치 계산. 서버와 클라이언트가 같은 계산을 씁니다.
@@ -221,10 +255,11 @@ return Path
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Placement</string>
           <string name="Source"><![CDATA[-- 타워를 놓을 수 있는지 검사. 최종 판정은 항상 서버가 합니다.
+-- 거절 이유는 src/client/Text.luau의 키로 돌려줍니다.
 local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
@@ -240,18 +275,18 @@ function Placement.check(position: Vector3): (boolean, string?)
 	local half = Config.MapHalfSize
 	-- NaN이 들어와도 거부되도록 "범위 안인가"를 뒤집어 검사합니다.
 	if not (math.abs(position.X) <= half.X and math.abs(position.Z) <= half.Y) then
-		return false, "맵 밖에는 설치할 수 없어요"
+		return false, "OutOfMap"
 	end
 	if Path.distanceTo(position) < Config.PathWidth / 2 + 2 then
-		return false, "길 위에는 설치할 수 없어요"
+		return false, "OnPath"
 	end
 	local spawnLocation = Workspace.Map:FindFirstChild("SpawnLocation")
 	if spawnLocation and flatDistance(position, spawnLocation.Position) < 9 then
-		return false, "시작 지점에는 설치할 수 없어요"
+		return false, "OnSpawn"
 	end
 	for _, tower in Workspace.Towers:GetChildren() do
 		if flatDistance(position, tower:GetPivot().Position) < Config.TowerSpacing then
-			return false, "다른 타워와 너무 가까워요"
+			return false, "TooClose"
 		end
 	end
 	return true, nil
@@ -261,20 +296,24 @@ return Placement
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">TowerModel</string>
-          <string name="Source"><![CDATA[-- 타워 모양을 만듭니다. 실제 타워와 설치 미리보기가 함께 사용합니다.
+          <string name="Source"><![CDATA[-- 사람 모양 타워를 만듭니다. 실제 타워, 설치 미리보기, 메뉴 그림이 함께 사용합니다.
 local Config = require(script.Parent.Config)
 
 local TowerModel = {}
 
-local function part(name: string, size: Vector3, position: Vector3, color: Color3, parent: Instance): Part
+local SKIN = Color3.fromRGB(240, 200, 160)
+local METAL = Color3.fromRGB(45, 45, 50)
+local PANTS = Color3.fromRGB(50, 55, 70)
+
+local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
 	p.Size = size
-	p.CFrame = CFrame.new(position)
+	p.CFrame = cframe
 	p.Color = color
 	p.Material = Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -283,34 +322,65 @@ local function part(name: string, size: Vector3, position: Vector3, color: Color
 	return p
 end
 
-local BARRELS = {
-	Archer = Vector3.new(0.4, 0.4, 2.2),
-	Cannon = Vector3.new(1.3, 1.3, 3),
-	Frost = Vector3.new(0.8, 0.8, 1.6),
-	Sniper = Vector3.new(0.4, 0.4, 4.5),
+local function at(x: number, y: number, z: number): CFrame
+	return CFrame.new(x, y, z)
+end
+
+-- 사람의 정면은 -Z, 오른손은 +X입니다.
+-- 이름이 "Weapon"인 부품에서 총알이나 수류탄이 나갑니다.
+local EQUIP = {
+	Pistoler = function(unit: Model, color: Color3)
+		part("RightArm", Vector3.new(0.9, 0.9, 2), at(1.4, 3.8, -0.9), SKIN, unit)
+		part("LeftArm", Vector3.new(0.9, 2, 0.9), at(-1.45, 3.3, 0), SKIN, unit)
+		part("Grip", Vector3.new(0.3, 0.8, 0.4), at(1.4, 3.9, -2), METAL, unit)
+		part("Weapon", Vector3.new(0.35, 0.4, 1.4), at(1.4, 4.35, -2.4), METAL, unit)
+		-- 야구 모자
+		part("Cap", Vector3.new(1.4, 0.4, 1.4), at(0, 5.75, 0), color, unit)
+		part("CapBrim", Vector3.new(1.4, 0.15, 0.7), at(0, 5.6, -1), color, unit)
+	end,
+	Grenadier = function(unit: Model, color: Color3)
+		part("RightArm", Vector3.new(0.9, 2, 0.9), at(1.45, 5, 0), SKIN, unit)
+		part("LeftArm", Vector3.new(0.9, 0.9, 2), at(-1.4, 3.8, -0.9), SKIN, unit)
+		local grenade = part("Weapon", Vector3.new(0.9, 0.9, 0.9), at(1.45, 6.4, 0), Color3.fromRGB(45, 75, 40), unit)
+		grenade.Shape = Enum.PartType.Ball
+		part("Pin", Vector3.new(0.25, 0.35, 0.25), at(1.45, 6.95, 0), METAL, unit)
+		-- 철모와 탄띠
+		part("Helmet", Vector3.new(1.6, 0.6, 1.6), at(0, 5.75, 0), color:Lerp(Color3.new(0, 0, 0), 0.3), unit)
+		part("Belt", Vector3.new(2.1, 0.35, 1.1), at(0, 2.5, 0), Color3.fromRGB(110, 85, 50), unit)
+	end,
+	Sniper = function(unit: Model, color: Color3)
+		part("RightArm", Vector3.new(0.9, 0.9, 1.6), at(1.3, 3.8, -0.8), SKIN, unit)
+		part("LeftArm", Vector3.new(0.9, 0.9, 2.4), CFrame.new(-0.6, 3.7, -1.4) * CFrame.Angles(0, math.rad(-45), 0), SKIN, unit)
+		part("Stock", Vector3.new(0.4, 0.7, 1.4), at(0.8, 4.2, -1), Color3.fromRGB(100, 70, 45), unit)
+		part("Weapon", Vector3.new(0.25, 0.25, 4), at(0.8, 4.4, -3.4), METAL, unit)
+		part("Scope", Vector3.new(0.3, 0.3, 1), at(0.8, 4.75, -1.5), METAL, unit)
+		-- 챙이 넓은 모자
+		part("HatBrim", Vector3.new(2.2, 0.15, 2.2), at(0, 5.6, 0), color, unit)
+		part("Hat", Vector3.new(1.3, 0.6, 1.3), at(0, 5.95, 0), color, unit)
+	end,
 }
 
 function TowerModel.create(typeName: string): Model
 	local color = Config.Towers[typeName].Color
-	local stone = Color3.fromRGB(150, 145, 140)
 
 	local model = Instance.new("Model")
 	model.Name = typeName
-	part("Base", Vector3.new(4, 1, 4), Vector3.new(0, 0.5, 0), stone, model)
-	part("Body", Vector3.new(2.6, 4, 2.6), Vector3.new(0, 3, 0), color, model)
-	part("Top", Vector3.new(3.4, 0.6, 3.4), Vector3.new(0, 5.3, 0), stone, model)
+	part("Base", Vector3.new(4, 0.4, 4), at(0, 0.2, 0), Color3.fromRGB(150, 145, 140), model)
 
-	-- Head는 클라이언트에서 적을 향해 회전합니다. 정면은 -Z입니다.
-	local head = Instance.new("Model")
-	head.Name = "Head"
-	local core = part("Core", Vector3.new(1.8, 1.6, 1.8), Vector3.new(0, 6.4, 0), color, head)
-	local barrel = BARRELS[typeName] or BARRELS.Archer
-	part("Barrel", barrel, Vector3.new(0, 6.4, -0.9 - barrel.Z / 2), Color3.fromRGB(50, 50, 55), head)
-	if typeName == "Frost" then
-		core.Material = Enum.Material.Ice
-	end
-	head.PrimaryPart = core
-	head.Parent = model
+	-- Unit(사람)은 클라이언트에서 적을 향해 몸을 돌립니다.
+	local unit = Instance.new("Model")
+	unit.Name = "Unit"
+	part("LeftLeg", Vector3.new(0.95, 2, 0.95), at(-0.5, 1.4, 0), PANTS, unit)
+	part("RightLeg", Vector3.new(0.95, 2, 0.95), at(0.5, 1.4, 0), PANTS, unit)
+	local torso = part("Torso", Vector3.new(2, 2, 1), at(0, 3.4, 0), color, unit)
+	local head = part("Head", Vector3.new(1.2, 1.2, 1.2), at(0, 5, 0), SKIN, unit)
+	local face = Instance.new("Decal")
+	face.Texture = "rbxasset://textures/face.png"
+	face.Face = Enum.NormalId.Front
+	face.Parent = head
+	EQUIP[typeName](unit, color)
+	unit.PrimaryPart = torso
+	unit.Parent = model
 
 	model.WorldPivot = CFrame.new(0, 0, 0)
 	return model
@@ -322,79 +392,41 @@ return TowerModel
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="14">
+  <Item class="ServerScriptService" referent="21">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="15">
+    <Item class="Folder" referent="22">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Economy</string>
-          <string name="Source"><![CDATA[-- 플레이어 코인. 나갔다 들어와도 같은 게임 안에서는 유지됩니다.
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Config = require(ReplicatedStorage.Shared.Config)
-
+          <string name="Source"><![CDATA[-- 한 판 안에서만 쓰는 코인. 플레이어의 Cash 속성으로 클라이언트에 보입니다.
 local Economy = {}
-local cashByUserId: { [number]: number } = {}
 
-local function publish(player: Player)
-	local cash = cashByUserId[player.UserId]
-	player:SetAttribute("Cash", cash)
-	local stats = player:FindFirstChild("leaderstats")
-	if not stats then
-		stats = Instance.new("Folder")
-		stats.Name = "leaderstats"
-		local value = Instance.new("IntValue")
-		value.Name = "코인"
-		value.Parent = stats
-		stats.Parent = player
-	end
-	stats["코인"].Value = cash
-end
-
-function Economy.setup(player: Player)
-	if cashByUserId[player.UserId] == nil then
-		cashByUserId[player.UserId] = Config.StartCash
-	end
-	publish(player)
+function Economy.set(player: Player, amount: number)
+	player:SetAttribute("Cash", amount)
 end
 
 function Economy.add(player: Player, amount: number)
-	cashByUserId[player.UserId] = (cashByUserId[player.UserId] or Config.StartCash) + amount
-	publish(player)
-end
-
-function Economy.addToAll(amount: number)
-	for _, player in Players:GetPlayers() do
-		Economy.add(player, amount)
-	end
+	Economy.set(player, (player:GetAttribute("Cash") or 0) + amount)
 end
 
 function Economy.trySpend(player: Player, amount: number): boolean
-	if (cashByUserId[player.UserId] or 0) < amount then
+	if (player:GetAttribute("Cash") or 0) < amount then
 		return false
 	end
 	Economy.add(player, -amount)
 	return true
 end
 
-function Economy.reset()
-	table.clear(cashByUserId)
-	for _, player in Players:GetPlayers() do
-		Economy.setup(player)
-	end
-end
-
 return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">EnemyService</string>
           <string name="Source"><![CDATA[-- 적의 이동과 체력. 서버는 "길을 얼마나 왔는지"만 계산하고,
@@ -447,8 +479,6 @@ function EnemyService.spawn(typeName: string, healthScale: number)
 		Health = health,
 		Distance = 0,
 		Position = start,
-		SlowFactor = 1,
-		SlowUntil = 0,
 		SyncTimer = 0,
 	}
 	enemies[enemy] = true
@@ -457,16 +487,11 @@ function EnemyService.spawn(typeName: string, healthScale: number)
 end
 
 function EnemyService.step(dt: number)
-	local now = os.clock()
 	for enemy in table.clone(enemies) do
 		if not enemies[enemy] then
 			continue -- 이번 프레임에 이미 제거됨
 		end
-		if now >= enemy.SlowUntil then
-			enemy.SlowFactor = 1
-		end
-		local speed = enemy.Info.Speed * enemy.SlowFactor
-		enemy.Distance += speed * dt
+		enemy.Distance += enemy.Info.Speed * dt
 		enemy.Position = Path.sample(enemy.Distance)
 
 		if enemy.Distance >= Path.Length then
@@ -478,7 +503,6 @@ function EnemyService.step(dt: number)
 		enemy.SyncTimer += dt
 		if enemy.SyncTimer >= SYNC_INTERVAL then
 			enemy.SyncTimer = 0
-			enemy.Part:SetAttribute("Speed", speed)
 			enemy.Part:SetAttribute("Distance", enemy.Distance)
 		end
 	end
@@ -495,11 +519,6 @@ function EnemyService.damage(enemy, amount: number)
 	else
 		enemy.Part:SetAttribute("Health", enemy.Health)
 	end
-end
-
-function EnemyService.slow(enemy, factor: number, duration: number)
-	enemy.SlowFactor = math.min(enemy.SlowFactor, factor)
-	enemy.SlowUntil = math.max(enemy.SlowUntil, os.clock() + duration)
 end
 
 function EnemyService.inRadius(position: Vector3, radius: number)
@@ -537,142 +556,128 @@ return EnemyService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="18">
+      <Item class="ModuleScript" referent="25">
+        <Properties>
+          <string name="Name">LoadoutService</string>
+          <string name="Source"><![CDATA[-- 보유 타워와 편성.
+-- 보유: 플레이어의 Owned_<타워> 속성 / 편성: Slot1 ~ Slot5 속성 (빈 칸은 "")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local LoadoutService = {}
+
+function LoadoutService.setup(player: Player)
+	for typeName, info in Config.Towers do
+		player:SetAttribute("Owned_" .. typeName, info.OwnedByDefault == true)
+	end
+	for index = 1, Config.LoadoutSlots do
+		player:SetAttribute("Slot" .. index, Config.DefaultLoadout[index] or "")
+	end
+end
+
+function LoadoutService.has(player: Player, typeName: string): boolean
+	for index = 1, Config.LoadoutSlots do
+		if player:GetAttribute("Slot" .. index) == typeName then
+			return true
+		end
+	end
+	return false
+end
+
+function LoadoutService.isEmpty(player: Player): boolean
+	for index = 1, Config.LoadoutSlots do
+		if (player:GetAttribute("Slot" .. index) or "") ~= "" then
+			return false
+		end
+	end
+	return true
+end
+
+-- typeName이 ""이면 그 칸을 비웁니다.
+function LoadoutService.setSlot(player: Player, index: any, typeName: any): (boolean, string?)
+	if type(index) ~= "number" or type(typeName) ~= "string" then
+		return false, "BadRequest"
+	end
+	if index % 1 ~= 0 or index < 1 or index > Config.LoadoutSlots then
+		return false, "BadRequest"
+	end
+	if player:GetAttribute("InMatch") then
+		return false, "NotNow"
+	end
+	if typeName ~= "" then
+		if not Config.Towers[typeName] or not player:GetAttribute("Owned_" .. typeName) then
+			return false, "NotOwned"
+		end
+		-- 같은 타워는 한 칸에만 들어갑니다. 이미 있으면 새 칸으로 옮깁니다.
+		for other = 1, Config.LoadoutSlots do
+			if player:GetAttribute("Slot" .. other) == typeName then
+				player:SetAttribute("Slot" .. other, "")
+			end
+		end
+	end
+	player:SetAttribute("Slot" .. index, typeName)
+	return true, nil
+end
+
+return LoadoutService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="26">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
-          <string name="Source"><![CDATA[-- 게임 진행: 준비 시간 → 웨이브 → 승리/패배 → 다시 시작
+          <string name="Source"><![CDATA[-- 서버 시작점: 맵을 만들고, 플레이어와 클라이언트 요청을 각 서비스에 연결합니다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
-local Economy = require(script.Parent.Economy)
-local EnemyService = require(script.Parent.EnemyService)
+local LoadoutService = require(script.Parent.LoadoutService)
 local MapBuilder = require(script.Parent.MapBuilder)
+local MatchService = require(script.Parent.MatchService)
+local RoomService = require(script.Parent.RoomService)
 local TowerService = require(script.Parent.TowerService)
 
 local Remotes = ReplicatedStorage.Remotes
-local State = ReplicatedStorage.GameState
 
-local baseHealth = Config.BaseHealth
-local skipRequested = false
-
-local function setBaseHealth(value: number)
-	baseHealth = math.max(0, value)
-	State:SetAttribute("BaseHealth", baseHealth)
-end
-
-local function isPlaying(): boolean
-	local phase = State:GetAttribute("Phase")
-	return phase == "Countdown" or phase == "Wave"
-end
-
-State:SetAttribute("Phase", "Waiting")
-State:SetAttribute("Wave", 0)
-State:SetAttribute("Timer", 0)
-setBaseHealth(Config.BaseHealth)
 MapBuilder.build()
+MatchService.start()
 
-EnemyService.onKilled = function(info)
-	Economy.addToAll(info.Reward)
+local function onPlayer(player: Player)
+	RoomService.setup(player)
+	LoadoutService.setup(player)
+	MatchService.watchCharacter(player)
+	player:SetAttribute("Ready", true) -- 클라이언트는 이 값을 보고 메뉴를 엽니다.
 end
-EnemyService.onLeaked = function(info)
-	setBaseHealth(baseHealth - info.LeakDamage)
-end
-
-Players.PlayerAdded:Connect(Economy.setup)
 for _, player in Players:GetPlayers() do
-	Economy.setup(player)
+	onPlayer(player)
 end
+Players.PlayerAdded:Connect(onPlayer)
+Players.PlayerRemoving:Connect(RoomService.remove)
 
+-- 게임 중인 플레이어만 할 수 있는 동작
 local function whilePlaying(action)
-	return function(...)
-		if not isPlaying() then
-			return false, "지금은 할 수 없어요"
+	return function(player, ...)
+		if not MatchService.isPlaying(player) then
+			return false, "NotNow"
 		end
-		return action(...)
+		return action(player, ...)
 	end
 end
 Remotes.PlaceTower.OnServerInvoke = whilePlaying(TowerService.place)
 Remotes.UpgradeTower.OnServerInvoke = whilePlaying(TowerService.upgrade)
 Remotes.SellTower.OnServerInvoke = whilePlaying(TowerService.sell)
-Remotes.SkipCountdown.OnServerEvent:Connect(function()
-	if State:GetAttribute("Phase") == "Countdown" then
-		skipRequested = true
-	end
-end)
+Remotes.SkipCountdown.OnServerEvent:Connect(MatchService.skipCountdown)
 
-RunService.Heartbeat:Connect(function(dt)
-	if State:GetAttribute("Phase") == "Wave" then
-		EnemyService.step(dt)
-		TowerService.step(dt)
-	end
-end)
-
-local function countdown(seconds: number)
-	skipRequested = false
-	State:SetAttribute("Phase", "Countdown")
-	local deadline = os.clock() + seconds
-	while os.clock() < deadline and not skipRequested do
-		State:SetAttribute("Timer", math.ceil(deadline - os.clock()))
-		task.wait(0.1)
-	end
-	State:SetAttribute("Timer", 0)
-end
-
--- 웨이브를 막아내면 true, 기지가 무너지면 false
-local function runWave(wave: number): boolean
-	State:SetAttribute("Phase", "Wave")
-	local extraPlayers = math.max(0, #Players:GetPlayers() - 1)
-	local healthScale = (1 + (wave - 1) * Config.HealthGrowth) * (1 + extraPlayers * Config.HealthPerExtraPlayer)
-
-	for _, group in Config.Waves[wave] do
-		local typeName, amount, interval = group[1], group[2], group[3]
-		for _ = 1, amount do
-			if baseHealth <= 0 then
-				return false
-			end
-			EnemyService.spawn(typeName, healthScale)
-			task.wait(interval)
-		end
-	end
-	while EnemyService.count() > 0 and baseHealth > 0 do
-		task.wait(0.1)
-	end
-	return baseHealth > 0
-end
-
-local function runGame(): boolean
-	EnemyService.clear()
-	TowerService.clear()
-	Economy.reset()
-	setBaseHealth(Config.BaseHealth)
-
-	for wave = 1, #Config.Waves do
-		State:SetAttribute("Wave", wave)
-		countdown(if wave == 1 then Config.FirstCountdown else Config.Countdown)
-		if not runWave(wave) then
-			return false
-		end
-		Economy.addToAll(Config.WaveBonusBase + Config.WaveBonusPerWave * wave)
-	end
-	return true
-end
-
-while true do
-	while #Players:GetPlayers() == 0 do
-		task.wait(0.5)
-	end
-	local won = runGame()
-	State:SetAttribute("Phase", if won then "Victory" else "Defeat")
-	EnemyService.clear()
-	task.wait(Config.RestartDelay)
-end
+Remotes.CreateRoom.OnServerInvoke = RoomService.create
+Remotes.JoinRoom.OnServerInvoke = RoomService.join
+Remotes.LeaveRoom.OnServerInvoke = RoomService.leave
+Remotes.StartMatch.OnServerInvoke = RoomService.startMatch
+Remotes.SetLoadoutSlot.OnServerInvoke = LoadoutService.setSlot
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">MapBuilder</string>
           <string name="Source"><![CDATA[-- Config.Path를 따라 길, 적 출구, 기지, 나무를 만듭니다.
@@ -747,7 +752,327 @@ return MapBuilder
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="28">
+        <Properties>
+          <string name="Name">MatchService</string>
+          <string name="Source"><![CDATA[-- 한 판의 진행: 준비 시간 → 웨이브 → 승리/패배 → 메뉴로
+-- 맵이 하나라서 한 서버에서는 한 번에 한 판만 진행됩니다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(script.Parent.Economy)
+local EnemyService = require(script.Parent.EnemyService)
+local TowerService = require(script.Parent.TowerService)
+
+local State = ReplicatedStorage.GameState
+
+local MatchService = {}
+
+local busy = false
+local baseHealth = 0
+local skipRequested = false
+
+local function participants(): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InMatch") then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+local function rewardAll(amount: number)
+	for _, player in participants() do
+		Economy.add(player, amount)
+	end
+end
+
+local function setBaseHealth(value: number)
+	baseHealth = math.max(0, value)
+	State:SetAttribute("BaseHealth", baseHealth)
+end
+
+-- 기지가 무너졌거나 모두 나갔으면 판이 끝납니다.
+local function isOver(): boolean
+	return baseHealth <= 0 or #participants() == 0
+end
+
+local function spawnCharacter(player: Player)
+	task.spawn(function()
+		player:LoadCharacter()
+	end)
+end
+
+local function countdown(seconds: number)
+	skipRequested = false
+	State:SetAttribute("Phase", "Countdown")
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline and not skipRequested and not isOver() do
+		State:SetAttribute("Timer", math.ceil(deadline - os.clock()))
+		task.wait(0.1)
+	end
+	State:SetAttribute("Timer", 0)
+end
+
+-- 웨이브를 막아내면 true
+local function runWave(wave: number): boolean
+	State:SetAttribute("Phase", "Wave")
+	local extraPlayers = math.max(0, #participants() - 1)
+	local healthScale = (1 + (wave - 1) * Config.HealthGrowth) * (1 + extraPlayers * Config.HealthPerExtraPlayer)
+
+	for _, group in Config.Waves[wave] do
+		local typeName, amount, interval = group[1], group[2], group[3]
+		for _ = 1, amount do
+			if isOver() then
+				return false
+			end
+			EnemyService.spawn(typeName, healthScale)
+			task.wait(interval)
+		end
+	end
+	while EnemyService.count() > 0 and not isOver() do
+		task.wait(0.1)
+	end
+	return not isOver()
+end
+
+local function runWaves(): boolean
+	for wave = 1, #Config.Waves do
+		State:SetAttribute("Wave", wave)
+		countdown(if wave == 1 then Config.FirstCountdown else Config.Countdown)
+		if not runWave(wave) then
+			return false
+		end
+		rewardAll(Config.WaveBonusBase + Config.WaveBonusPerWave * wave)
+	end
+	return true
+end
+
+function MatchService.isBusy(): boolean
+	return busy
+end
+
+function MatchService.isPlaying(player: Player): boolean
+	local phase = State:GetAttribute("Phase")
+	return player:GetAttribute("InMatch") == true and (phase == "Countdown" or phase == "Wave")
+end
+
+function MatchService.skipCountdown(player: Player)
+	if MatchService.isPlaying(player) and State:GetAttribute("Phase") == "Countdown" then
+		skipRequested = true
+	end
+end
+
+-- 판이 끝나고 모두 메뉴로 돌아갈 때까지 기다립니다.
+function MatchService.run(players: { Player })
+	busy = true
+	State:SetAttribute("Wave", 0)
+	State:SetAttribute("Phase", "Countdown")
+	setBaseHealth(Config.BaseHealth)
+	for _, player in players do
+		Economy.set(player, Config.StartCash)
+		player:SetAttribute("InMatch", true)
+		spawnCharacter(player)
+	end
+
+	local won = runWaves()
+	State:SetAttribute("Phase", if won then "Victory" else "Defeat")
+	EnemyService.clear()
+	if #participants() > 0 then
+		task.wait(Config.ResultDelay)
+	end
+
+	TowerService.clear()
+	for _, player in participants() do
+		player:SetAttribute("InMatch", false)
+		if player.Character then
+			player.Character:Destroy()
+			player.Character = nil
+		end
+	end
+	State:SetAttribute("Phase", "Waiting")
+	busy = false
+end
+
+-- 자동 스폰을 꺼 두었으므로, 게임 중에 쓰러지면 직접 다시 살립니다.
+function MatchService.watchCharacter(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid then
+			return
+		end
+		humanoid.Died:Connect(function()
+			task.wait(3)
+			if player.Parent and player:GetAttribute("InMatch") and player.Character == character then
+				spawnCharacter(player)
+			end
+		end)
+	end)
+end
+
+function MatchService.start()
+	State:SetAttribute("Phase", "Waiting")
+	State:SetAttribute("Wave", 0)
+	State:SetAttribute("Timer", 0)
+	setBaseHealth(Config.BaseHealth)
+
+	EnemyService.onKilled = function(info)
+		rewardAll(info.Reward)
+	end
+	EnemyService.onLeaked = function(info)
+		setBaseHealth(baseHealth - info.LeakDamage)
+	end
+	RunService.Heartbeat:Connect(function(dt)
+		if State:GetAttribute("Phase") == "Wave" then
+			EnemyService.step(dt)
+			TowerService.step(dt)
+		end
+	end)
+end
+
+return MatchService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="29">
+        <Properties>
+          <string name="Name">RoomService</string>
+          <string name="Source"><![CDATA[-- 방 만들기, 참가, 나가기, 시작.
+-- 방은 ReplicatedStorage.Rooms 안의 Folder이고, 플레이어가 있는 방은 RoomId 속성(0이면 없음)으로 압니다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local LoadoutService = require(script.Parent.LoadoutService)
+local MatchService = require(script.Parent.MatchService)
+
+local roomsFolder = ReplicatedStorage.Rooms
+
+local RoomService = {}
+local rooms: { [number]: Folder } = {}
+local nextId = 0
+
+local function roomOf(player: Player): (Folder?, number)
+	local id = player:GetAttribute("RoomId") or 0
+	return rooms[id], id
+end
+
+local function members(id: number): { Player }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("RoomId") == id then
+			table.insert(list, player)
+		end
+	end
+	return list
+end
+
+local function setHost(room: Folder, player: Player)
+	room:SetAttribute("HostId", player.UserId)
+	room:SetAttribute("HostName", player.DisplayName)
+end
+
+function RoomService.setup(player: Player)
+	player:SetAttribute("RoomId", 0)
+	player:SetAttribute("InMatch", false)
+end
+
+function RoomService.create(player: Player, capacity: any): (boolean, string?)
+	if type(capacity) ~= "number" or capacity % 1 ~= 0 or capacity < 1 or capacity > Config.MaxRoomPlayers then
+		return false, "BadRequest"
+	end
+	if roomOf(player) then
+		return false, "AlreadyInRoom"
+	end
+	nextId += 1
+	local room = Instance.new("Folder")
+	room.Name = "Room" .. nextId
+	room:SetAttribute("Id", nextId)
+	room:SetAttribute("Capacity", capacity)
+	room:SetAttribute("Playing", false)
+	setHost(room, player)
+	rooms[nextId] = room
+	room.Parent = roomsFolder
+	player:SetAttribute("RoomId", nextId)
+	return true, nil
+end
+
+function RoomService.join(player: Player, id: any): (boolean, string?)
+	local room = if type(id) == "number" then rooms[id] else nil
+	if not room then
+		return false, "RoomGone"
+	end
+	if roomOf(player) then
+		return false, "AlreadyInRoom"
+	end
+	if room:GetAttribute("Playing") then
+		return false, "RoomPlaying"
+	end
+	if #members(id) >= room:GetAttribute("Capacity") then
+		return false, "RoomFull"
+	end
+	player:SetAttribute("RoomId", id)
+	return true, nil
+end
+
+-- 게임에서 나갈 때도 호출되므로 여기서는 게임 중인지 검사하지 않습니다.
+function RoomService.remove(player: Player)
+	local room, id = roomOf(player)
+	player:SetAttribute("RoomId", 0)
+	player:SetAttribute("InMatch", false)
+	if not room then
+		return
+	end
+	local rest = members(id)
+	if #rest == 0 then
+		rooms[id] = nil
+		room:Destroy()
+	elseif room:GetAttribute("HostId") == player.UserId then
+		setHost(room, rest[1])
+	end
+end
+
+function RoomService.leave(player: Player): (boolean, string?)
+	if player:GetAttribute("InMatch") then
+		return false, "NotNow"
+	end
+	RoomService.remove(player)
+	return true, nil
+end
+
+function RoomService.startMatch(player: Player): (boolean, string?)
+	local room, id = roomOf(player)
+	if not room then
+		return false, "RoomGone"
+	end
+	if room:GetAttribute("HostId") ~= player.UserId then
+		return false, "HostOnly"
+	end
+	if MatchService.isBusy() then
+		return false, "MatchBusy"
+	end
+	local players = members(id)
+	for _, member in players do
+		if LoadoutService.isEmpty(member) then
+			return false, "LoadoutEmpty"
+		end
+	end
+	room:SetAttribute("Playing", true)
+	task.spawn(function()
+		MatchService.run(players)
+		room:SetAttribute("Playing", false)
+	end)
+	return true, nil
+end
+
+return RoomService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">TowerService</string>
           <string name="Source"><![CDATA[-- 타워 설치, 업그레이드, 판매, 공격. 클라이언트가 보낸 값은 모두 다시 검사합니다.
@@ -755,10 +1080,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Path = require(ReplicatedStorage.Shared.Path)
 local Placement = require(ReplicatedStorage.Shared.Placement)
 local TowerModel = require(ReplicatedStorage.Shared.TowerModel)
 local Economy = require(script.Parent.Economy)
 local EnemyService = require(script.Parent.EnemyService)
+local LoadoutService = require(script.Parent.LoadoutService)
 
 local TowerShot = ReplicatedStorage.Remotes.TowerShot
 
@@ -778,10 +1105,10 @@ end
 local function findOwned(player: Player, model: any)
 	local tower = if typeof(model) == "Instance" then towers[model] else nil
 	if not tower then
-		return nil, "타워를 찾을 수 없어요"
+		return nil, "TowerGone"
 	end
 	if tower.OwnerId ~= player.UserId then
-		return nil, "다른 플레이어의 타워예요"
+		return nil, "NotYours"
 	end
 	return tower, nil
 end
@@ -789,18 +1116,21 @@ end
 function TowerService.place(player: Player, typeName: any, position: any): (boolean, string?)
 	local info = if type(typeName) == "string" then Config.Towers[typeName] else nil
 	if not info or typeof(position) ~= "Vector3" then
-		return false, "잘못된 요청이에요"
+		return false, "BadRequest"
+	end
+	if not LoadoutService.has(player, typeName) then
+		return false, "NotInLoadout"
 	end
 	local allowed, reason = Placement.check(position)
 	if not allowed then
 		return false, reason
 	end
 	if ownedCount(player.UserId) >= Config.MaxTowersPerPlayer then
-		return false, "타워는 최대 " .. Config.MaxTowersPerPlayer .. "개까지예요"
+		return false, "TowerLimit"
 	end
 	local cost = info.Levels[1].Cost
 	if not Economy.trySpend(player, cost) then
-		return false, "코인이 부족해요"
+		return false, "NoCash"
 	end
 
 	local ground = Vector3.new(position.X, 0, position.Z)
@@ -831,10 +1161,10 @@ function TowerService.upgrade(player: Player, model: any): (boolean, string?)
 	end
 	local nextLevel = tower.Info.Levels[tower.Level + 1]
 	if not nextLevel then
-		return false, "이미 최고 레벨이에요"
+		return false, "MaxLevel"
 	end
 	if not Economy.trySpend(player, nextLevel.Cost) then
-		return false, "코인이 부족해요"
+		return false, "NoCash"
 	end
 	tower.Level += 1
 	tower.Spent += nextLevel.Cost
@@ -856,16 +1186,22 @@ function TowerService.sell(player: Player, model: any): (boolean, string?)
 end
 
 local function shoot(tower, stats, target)
-	local hitPosition = target.Position
-	TowerShot:FireAllClients(tower.Model, hitPosition + Vector3.new(0, target.Info.Size / 2, 0), stats.Splash)
-
-	local targets = if stats.Splash then EnemyService.inRadius(hitPosition, stats.Splash) else { target }
-	for _, enemy in targets do
-		if stats.Slow then
-			EnemyService.slow(enemy, stats.Slow, stats.SlowTime)
-		end
-		EnemyService.damage(enemy, stats.Damage)
+	local height = Vector3.new(0, target.Info.Size / 2, 0)
+	local flightTime = tower.Info.FlightTime
+	if not flightTime then
+		TowerShot:FireAllClients(tower.Model, target.Position + height)
+		EnemyService.damage(target, stats.Damage)
+		return
 	end
+
+	-- 수류탄은 날아가는 동안 적이 이동할 위치로 던집니다.
+	local landing = Path.sample(target.Distance + target.Info.Speed * flightTime)
+	TowerShot:FireAllClients(tower.Model, landing + height, stats.Splash, flightTime)
+	task.delay(flightTime, function()
+		for _, enemy in EnemyService.inRadius(landing, stats.Splash) do
+			EnemyService.damage(enemy, stats.Damage)
+		end
+	end)
 end
 
 function TowerService.step(dt: number)
@@ -895,20 +1231,300 @@ return TowerService
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="21">
+  <Item class="StarterPlayer" referent="31">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterWalkSpeed">26</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="22">
+    <Item class="StarterPlayerScripts" referent="32">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="23">
+      <Item class="Folder" referent="33">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="34">
+          <Properties>
+            <string name="Name">Build</string>
+            <string name="Source"><![CDATA[-- 게임 중 입력 처리: 타워 설치 미리보기, 선택, 업그레이드, 판매
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Placement = require(Shared:WaitForChild("Placement"))
+local TowerModel = require(Shared:WaitForChild("TowerModel"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local Server = require(script.Parent:WaitForChild("Server"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local Text = require(script.Parent:WaitForChild("Text"))
+
+local player = Players.LocalPlayer
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local State = ReplicatedStorage:WaitForChild("GameState")
+local map = Workspace:WaitForChild("Map")
+local ground = map:WaitForChild("Ground")
+local towersFolder = Workspace:WaitForChild("Towers")
+
+local OK_COLOR = Color3.fromRGB(90, 220, 110)
+local BAD_COLOR = Color3.fromRGB(230, 80, 70)
+local RANGE_COLOR = Color3.fromRGB(120, 190, 255)
+local NUMBER_KEYS = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+}
+
+local Build = {}
+
+local placing: string? = nil -- 설치 중인 타워 종류
+local usingTouch = false
+local ghost: Model? = nil
+local ghostPosition: Vector3? = nil
+local selected: Model? = nil
+local selectedConnections: { RBXScriptConnection } = {}
+
+-- 사거리 원과 선택 테두리는 하나씩만 만들어 재사용합니다.
+local rangeDisc = Instance.new("Part")
+rangeDisc.Name = "RangeDisc"
+rangeDisc.Shape = Enum.PartType.Cylinder
+rangeDisc.Anchored = true
+rangeDisc.CanCollide = false
+rangeDisc.CanQuery = false
+rangeDisc.CanTouch = false
+rangeDisc.CastShadow = false
+rangeDisc.Material = Enum.Material.Neon
+rangeDisc.Transparency = 0.75
+
+local highlight = Instance.new("Highlight")
+highlight.FillTransparency = 1
+highlight.Enabled = false
+highlight.Parent = Workspace
+
+local function showRange(position: Vector3, range: number, color: Color3)
+	rangeDisc.Size = Vector3.new(0.1, range * 2, range * 2)
+	-- 원기둥은 X축 방향으로 놓이므로 돌려서 바닥에 깝니다.
+	rangeDisc.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	rangeDisc.Color = color
+	rangeDisc.Parent = Workspace
+end
+
+local function raycast(ray: Ray, targets: { Instance }): RaycastResult?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = targets
+	return Workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
+end
+
+local function mouseRay(): Ray
+	local position = UserInputService:GetMouseLocation()
+	return Workspace.CurrentCamera:ViewportPointToRay(position.X, position.Y)
+end
+
+local function selectTower(tower: Model?)
+	for _, connection in selectedConnections do
+		connection:Disconnect()
+	end
+	table.clear(selectedConnections)
+	selected = tower
+	highlight.Adornee = tower
+	highlight.Enabled = tower ~= nil
+	if not tower then
+		Hud.showTower(nil)
+		rangeDisc.Parent = nil
+		return
+	end
+
+	local function refresh()
+		local info = Config.Towers[tower:GetAttribute("Type")]
+		showRange(tower:GetPivot().Position, info.Levels[tower:GetAttribute("Level")].Range, RANGE_COLOR)
+		Hud.showTower(tower)
+	end
+	refresh()
+	table.insert(selectedConnections, tower:GetAttributeChangedSignal("Level"):Connect(refresh))
+	table.insert(selectedConnections, tower.AncestryChanged:Connect(function()
+		if selected == tower and not tower:IsDescendantOf(Workspace) then
+			selectTower(nil)
+		end
+	end))
+end
+
+local function stopPlacing()
+	placing = nil
+	ghostPosition = nil
+	if ghost then
+		ghost:Destroy()
+		ghost = nil
+	end
+	rangeDisc.Parent = nil
+	Hud.setPlacing(nil, false)
+end
+
+local function startPlacing(typeName: string)
+	local same = placing == typeName
+	stopPlacing()
+	if same then
+		return -- 같은 버튼을 다시 누르면 취소
+	end
+	selectTower(nil)
+	placing = typeName
+	usingTouch = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+
+	local model = TowerModel.create(typeName)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Transparency = 0.5
+		end
+	end
+	ghost = model
+	Hud.setPlacing(typeName, usingTouch)
+end
+
+local function moveGhost(ray: Ray)
+	local hit = raycast(ray, { ground })
+	if hit then
+		ghostPosition = Vector3.new(hit.Position.X, 0, hit.Position.Z)
+	end
+end
+
+local function tryPlace()
+	local typeName, position = placing, ghostPosition
+	if not typeName then
+		return
+	end
+	if not position then
+		Server.notify("PickSpot")
+		return
+	end
+	local allowed, reason = Placement.check(position)
+	if not allowed then
+		Server.notify(reason :: string)
+		return
+	end
+	if Server.request("PlaceTower", typeName, position) then
+		Sounds.play("Place")
+		if placing == typeName then
+			stopPlacing()
+		end
+	end
+end
+
+local function selectFromRay(ray: Ray)
+	local hit = raycast(ray, { towersFolder, map })
+	local node: Instance? = hit and hit.Instance
+	while node and node.Parent ~= towersFolder do
+		node = node.Parent
+	end
+	selectTower(node :: Model?)
+end
+
+local function updateGhost()
+	if not placing or not ghost then
+		return
+	end
+	if not usingTouch then
+		moveGhost(mouseRay())
+	end
+	if not ghostPosition then
+		return
+	end
+	ghost.Parent = Workspace
+	ghost:PivotTo(CFrame.new(ghostPosition))
+	local color = if Placement.check(ghostPosition) then OK_COLOR else BAD_COLOR
+	for _, part in ghost:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Color = color
+		end
+	end
+	showRange(ghostPosition, Config.Towers[placing].Levels[1].Range, color)
+end
+
+local function onInput(input: InputObject, processed: boolean)
+	if processed or not player:GetAttribute("InMatch") then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if placing then
+			moveGhost(mouseRay())
+			tryPlace()
+		else
+			selectFromRay(mouseRay())
+		end
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		Build.cancel()
+	else
+		local index = table.find(NUMBER_KEYS, input.KeyCode)
+		local typeName = index and Hud.towerInSlot(index)
+		if typeName then
+			startPlacing(typeName)
+		end
+	end
+end
+
+local function onTap(positions: { Vector2 }, processed: boolean)
+	if processed or not positions[1] or not player:GetAttribute("InMatch") then
+		return
+	end
+	local ray = Workspace.CurrentCamera:ScreenPointToRay(positions[1].X, positions[1].Y)
+	if placing then
+		moveGhost(ray)
+	else
+		selectFromRay(ray)
+	end
+end
+
+-- 설치와 선택을 모두 취소합니다.
+function Build.cancel()
+	stopPlacing()
+	selectTower(nil)
+end
+
+function Build.start()
+	Hud.onTowerButton = startPlacing
+	Hud.onConfirmPlace = tryPlace
+	Hud.onSkip = function()
+		Remotes:WaitForChild("SkipCountdown"):FireServer()
+	end
+	Hud.onUpgrade = function()
+		if selected then
+			Server.request("UpgradeTower", selected)
+		end
+	end
+	Hud.onSell = function()
+		if selected then
+			Server.request("SellTower", selected)
+		end
+	end
+
+	UserInputService.InputBegan:Connect(onInput)
+	UserInputService.TouchTap:Connect(onTap)
+	RunService.RenderStepped:Connect(updateGhost)
+	State:GetAttributeChangedSignal("Phase"):Connect(function()
+		local phase = State:GetAttribute("Phase")
+		if phase == "Victory" or phase == "Defeat" then
+			Build.cancel()
+		end
+	end)
+	Text.onChanged(function()
+		Hud.showTower(selected)
+	end)
+end
+
+return Build
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">EnemyRenderer</string>
             <string name="Source"><![CDATA[-- 서버가 0.1초마다 알려 주는 이동 거리를 이용해 적을 매 프레임 부드럽게 움직입니다.
@@ -987,18 +1603,20 @@ return EnemyRenderer
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Hud</string>
-            <string name="Source"><![CDATA[-- 화면 UI. 버튼이 눌렸을 때 할 일은 Main이 콜백으로 넣어 줍니다.
+            <string name="Source"><![CDATA[-- 게임 중 화면. 버튼이 눌렸을 때 할 일은 Build가 콜백으로 넣어 줍니다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Text = require(script.Parent:WaitForChild("Text"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local player = Players.LocalPlayer
 local State = ReplicatedStorage:WaitForChild("GameState")
+local Color = Ui.Color
 
 local Hud = {}
 Hud.onTowerButton = function(_typeName: string) end
@@ -1007,152 +1625,117 @@ Hud.onUpgrade = function() end
 Hud.onSell = function() end
 Hud.onConfirmPlace = function() end
 
-local PANEL = Color3.fromRGB(30, 34, 46)
-local WHITE = Color3.fromRGB(245, 245, 250)
-local GOLD = Color3.fromRGB(255, 210, 80)
-local GREEN = Color3.fromRGB(70, 170, 90)
-local RED = Color3.fromRGB(200, 75, 70)
-
-local function create(className: string, properties, parent: Instance?)
-	local object = Instance.new(className)
-	for key, value in properties do
-		object[key] = value
-	end
-	object.Parent = parent
-	return object
+-- 편성의 index번째 칸에 있는 타워 종류. 빈 칸이면 nil
+function Hud.towerInSlot(index: number): string?
+	local typeName = player:GetAttribute("Slot" .. index) or ""
+	return if typeName ~= "" then typeName else nil
 end
 
-local function panel(properties, parent)
-	local frame = create("Frame", properties, parent)
-	frame.BackgroundColor3 = PANEL
-	frame.BackgroundTransparency = 0.15
-	create("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
-	return frame
-end
-
-local function label(properties, parent)
-	local text = create("TextLabel", {
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = WHITE,
-		TextSize = 18,
-	}, parent)
-	for key, value in properties do
-		text[key] = value
-	end
-	return text
-end
-
-local function button(properties, parent)
-	local object = create("TextButton", {
-		Font = Enum.Font.GothamBold,
-		TextColor3 = WHITE,
-		TextSize = 18,
-		BackgroundColor3 = GREEN,
-	}, parent)
-	for key, value in properties do
-		object[key] = value
-	end
-	create("UICorner", { CornerRadius = UDim.new(0, 8) }, object)
-	return object
-end
-
-local gui = create("ScreenGui", { Name = "TowerDefenseHud", ResetOnSpawn = false }, nil)
-local scale = create("UIScale", {}, gui)
+local gui = Ui.screen("GameHud", 5)
+gui.Enabled = false
 
 -- 위: 웨이브, 기지 체력, 코인
-local top = panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(460, 68) }, gui)
-local waveLabel = label({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
-local healthLabel = label({ Position = UDim2.new(1 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
-local cashLabel = label({ Position = UDim2.new(2 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28), TextColor3 = GOLD }, top)
-local statusLabel = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 24), TextSize = 15 }, top)
-local skipButton = button({
+local top = Ui.panel({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	Size = UDim2.fromOffset(460, 68),
+	BackgroundTransparency = 0.15,
+}, gui)
+local waveLabel = Ui.label({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
+local healthLabel = Ui.label({ Position = UDim2.new(1 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
+local cashLabel = Ui.label({
+	Position = UDim2.new(2 / 3, 0, 0, 6),
+	Size = UDim2.new(1 / 3, 0, 0, 28),
+	TextColor3 = Color.Gold,
+}, top)
+local statusLabel = Ui.label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 24), TextSize = 15 }, top)
+local skipButton = Ui.button({
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 84),
 	Size = UDim2.fromOffset(150, 36),
-	Text = "바로 시작",
+	BackgroundColor3 = Color.Green,
 	Visible = false,
-}, gui)
-skipButton.Activated:Connect(function()
+}, gui, function()
 	Hud.onSkip()
 end)
 
 -- 가운데: 승리/패배
-local resultLabel = label({
+local resultLabel = Ui.label({
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.4),
-	Size = UDim2.fromOffset(600, 90),
+	Size = UDim2.fromOffset(800, 90),
 	TextSize = 60,
 	TextStrokeTransparency = 0.3,
 	Visible = false,
 }, gui)
 
--- 아래: 타워 상점
-local shop = create("Frame", {
+-- 아래: 편성한 타워 5칸
+local bar = Ui.group({
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -12),
-	Size = UDim2.fromOffset(#Config.TowerOrder * 130, 92),
-	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(700, 112),
 }, gui)
-create("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	SortOrder = Enum.SortOrder.LayoutOrder,
-	Padding = UDim.new(0, 8),
-}, shop)
+Ui.row(bar, 8)
 
-local shopButtons = {}
-for index, typeName in Config.TowerOrder do
-	local info = Config.Towers[typeName]
-	local card = button({
+local slots = {}
+for index = 1, Config.LoadoutSlots do
+	local card = Ui.button({
 		LayoutOrder = index,
-		Size = UDim2.fromOffset(122, 92),
-		BackgroundColor3 = PANEL,
-		Text = "",
-	}, shop)
-	local stroke = create("UIStroke", {
-		Color = info.Color,
-		Thickness = 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, card)
-	label({ Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Text = `[{index}] {info.Name}` }, card)
-	label({ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 20), Text = info.Description, TextSize = 12, Font = Enum.Font.Gotham }, card)
-	local price = label({ Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 24), Text = `{info.Levels[1].Cost} 코인`, TextColor3 = GOLD, TextSize = 16 }, card)
-	card.Activated:Connect(function()
-		Hud.onTowerButton(typeName)
+		Size = UDim2.fromOffset(126, 112),
+		BackgroundColor3 = Color.Panel,
+	}, bar, function()
+		local typeName = Hud.towerInSlot(index)
+		if typeName then
+			Hud.onTowerButton(typeName)
+		end
 	end)
-	shopButtons[typeName] = { Stroke = stroke, Price = price, Cost = info.Levels[1].Cost }
+	Ui.label({
+		Position = UDim2.fromOffset(8, 4),
+		Size = UDim2.fromOffset(20, 20),
+		Text = tostring(index),
+		TextSize = 14,
+		TextColor3 = Color.Muted,
+	}, card)
+	slots[index] = {
+		Stroke = Ui.create("UIStroke", {
+			Color = Color.Gray,
+			Thickness = 2,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}, card),
+		SetPortrait = Ui.portrait({ Position = UDim2.fromOffset(26, 2), Size = UDim2.new(1, -52, 0, 64) }, card),
+		Name = Ui.label({ Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 20), TextSize = 15 }, card),
+		Price = Ui.label({ Position = UDim2.fromOffset(0, 87), Size = UDim2.new(1, 0, 0, 18), TextSize = 14 }, card),
+	}
 end
 
--- 상점 위: 안내 문구와 터치용 설치 버튼
-local hintLabel = label({
+-- 편성 칸 위: 안내 문구와 터치용 설치 버튼
+local hintLabel = Ui.label({
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -112),
-	Size = UDim2.fromOffset(600, 24),
+	Position = UDim2.new(0.5, 0, 1, -132),
+	Size = UDim2.fromOffset(700, 24),
 	TextSize = 16,
 	TextStrokeTransparency = 0.4,
-	Text = "",
 }, gui)
-local confirmButton = button({
+local confirmButton = Ui.button({
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -142),
-	Size = UDim2.fromOffset(140, 44),
-	Text = "여기에 설치",
+	Position = UDim2.new(0.5, 0, 1, -162),
+	Size = UDim2.fromOffset(160, 44),
+	BackgroundColor3 = Color.Green,
 	Visible = false,
-}, gui)
-confirmButton.Activated:Connect(function()
+}, gui, function()
 	Hud.onConfirmPlace()
 end)
 
 -- 왼쪽: 선택한 타워 정보
-local info = panel({
+local info = Ui.panel({
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 12, 0.5, 0),
 	Size = UDim2.fromOffset(230, 222),
+	BackgroundTransparency = 0.15,
 	Visible = false,
 }, gui)
-local infoTitle = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 26), TextSize = 20 }, info)
-local infoStats = label({
+local infoTitle = Ui.label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 26), TextSize = 20 }, info)
+local infoStats = Ui.label({
 	Position = UDim2.fromOffset(14, 42),
 	Size = UDim2.new(1, -28, 0, 72),
 	TextSize = 14,
@@ -1160,50 +1743,55 @@ local infoStats = label({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
 }, info)
-local upgradeButton = button({ Position = UDim2.fromOffset(12, 122), Size = UDim2.new(1, -24, 0, 40), TextSize = 16 }, info)
-local sellButton = button({ Position = UDim2.fromOffset(12, 170), Size = UDim2.new(1, -24, 0, 40), TextSize = 16, BackgroundColor3 = RED }, info)
-upgradeButton.Activated:Connect(function()
+local upgradeButton = Ui.button({
+	Position = UDim2.fromOffset(12, 122),
+	Size = UDim2.new(1, -24, 0, 40),
+	TextSize = 16,
+}, info, function()
 	Hud.onUpgrade()
 end)
-sellButton.Activated:Connect(function()
+local sellButton = Ui.button({
+	Position = UDim2.fromOffset(12, 170),
+	Size = UDim2.new(1, -24, 0, 40),
+	TextSize = 16,
+	BackgroundColor3 = Color.Red,
+}, info, function()
 	Hud.onSell()
 end)
 
--- 알림
-local toast = label({
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 128),
-	Size = UDim2.fromOffset(500, 30),
-	TextColor3 = Color3.fromRGB(255, 140, 120),
-	TextStrokeTransparency = 0.3,
-	Visible = false,
-}, gui)
-local toastId = 0
+local placingType: string? = nil
 
-function Hud.notify(message: string)
-	toastId += 1
-	local id = toastId
-	toast.Text = message
-	toast.Visible = true
-	task.delay(2, function()
-		if toastId == id then
-			toast.Visible = false
+local function refreshSlots()
+	local cash = player:GetAttribute("Cash") or 0
+	cashLabel.Text = Text.get("Coins", { amount = cash })
+	for index, slot in slots do
+		local typeName = Hud.towerInSlot(index)
+		slot.SetPortrait(typeName)
+		slot.Stroke.Thickness = if typeName and typeName == placingType then 5 else 2
+		if typeName then
+			local config = Config.Towers[typeName]
+			local cost = config.Levels[1].Cost
+			slot.Stroke.Color = config.Color
+			slot.Name.Text = Text.get("Tower_" .. typeName)
+			slot.Price.Text = Text.get("Coins", { amount = cost })
+			slot.Price.TextColor3 = if cash >= cost then Color.Gold else Color.Red
+		else
+			slot.Stroke.Color = Color.Gray
+			slot.Name.Text = ""
+			slot.Price.Text = ""
 		end
-	end)
+	end
 end
 
 function Hud.setPlacing(typeName: string?, touch: boolean)
-	for name, entry in shopButtons do
-		entry.Stroke.Thickness = if name == typeName then 5 else 2
-	end
+	placingType = typeName
 	confirmButton.Visible = typeName ~= nil and touch
-	if not typeName then
-		hintLabel.Text = ""
-	elseif touch then
-		hintLabel.Text = "바닥을 눌러 위치를 정하세요 (상점 버튼을 다시 누르면 취소)"
+	if typeName then
+		hintLabel.Text = Text.get(if touch then "PlaceHintTouch" else "PlaceHint")
 	else
-		hintLabel.Text = "클릭: 설치   Q: 취소"
+		hintLabel.Text = ""
 	end
+	refreshSlots()
 end
 
 function Hud.showTower(tower: Model?)
@@ -1211,373 +1799,738 @@ function Hud.showTower(tower: Model?)
 	if not tower then
 		return
 	end
-	local config = Config.Towers[tower:GetAttribute("Type")]
+	local typeName = tower:GetAttribute("Type")
 	local level = tower:GetAttribute("Level")
-	local now, after = config.Levels[level], config.Levels[level + 1]
+	local levels = Config.Towers[typeName].Levels
+	local now, after = levels[level], levels[level + 1]
 
-	local function line(name: string, key: string): string
+	local function line(key: string): string
+		local name = Text.get(key)
 		return if after then `{name}: {now[key]} → {after[key]}` else `{name}: {now[key]}`
 	end
-	infoTitle.Text = `{config.Name} Lv.{level}`
-	infoStats.Text = table.concat({
-		line("공격력", "Damage"),
-		line("사거리", "Range"),
-		line("공격 간격(초)", "Cooldown"),
-	}, "\n")
+	local towerName = Text.get("Tower_" .. typeName)
+	infoTitle.Text = `{towerName} Lv.{level}`
+	infoStats.Text = table.concat({ line("Damage"), line("Range"), line("Cooldown") }, "\n")
 
 	local mine = tower:GetAttribute("OwnerId") == player.UserId
 	upgradeButton.Visible = mine
 	sellButton.Visible = mine
-	upgradeButton.Text = if after then `업그레이드 ({after.Cost})` else "최고 레벨"
-	upgradeButton.BackgroundColor3 = if after then GREEN else Color3.fromRGB(90, 90, 100)
-	sellButton.Text = `판매 (+{tower:GetAttribute("SellValue")})`
+	upgradeButton.Text = if after then Text.get("Upgrade", { cost = after.Cost }) else Text.get("MaxLevelButton")
+	upgradeButton.BackgroundColor3 = if after then Color.Green else Color.Gray
+	sellButton.Text = Text.get("Sell", { amount = tower:GetAttribute("SellValue") })
 end
 
 local function refreshState()
 	local phase = State:GetAttribute("Phase")
-	waveLabel.Text = `웨이브 {State:GetAttribute("Wave") or 0}/{#Config.Waves}`
-	healthLabel.Text = `기지 {State:GetAttribute("BaseHealth") or 0}/{Config.BaseHealth}`
+	waveLabel.Text = Text.get("Wave", { now = State:GetAttribute("Wave") or 0, max = #Config.Waves })
+	healthLabel.Text = Text.get("Base", { now = State:GetAttribute("BaseHealth") or 0, max = Config.BaseHealth })
 	skipButton.Visible = phase == "Countdown"
 	resultLabel.Visible = phase == "Victory" or phase == "Defeat"
 
 	if phase == "Countdown" then
-		statusLabel.Text = `다음 웨이브까지 {State:GetAttribute("Timer") or 0}초`
+		statusLabel.Text = Text.get("NextWave", { seconds = State:GetAttribute("Timer") or 0 })
 	elseif phase == "Wave" then
-		statusLabel.Text = "적이 몰려옵니다!"
-	elseif phase == "Victory" then
-		statusLabel.Text = "잠시 후 새 게임이 시작됩니다"
-		resultLabel.Text = "승리!"
-		resultLabel.TextColor3 = GOLD
-	elseif phase == "Defeat" then
-		statusLabel.Text = "잠시 후 새 게임이 시작됩니다"
-		resultLabel.Text = "기지가 무너졌습니다"
-		resultLabel.TextColor3 = RED
+		statusLabel.Text = Text.get("Incoming")
+	elseif phase == "Victory" or phase == "Defeat" then
+		statusLabel.Text = Text.get("ReturnToMenu")
+		resultLabel.Text = Text.get(phase)
+		resultLabel.TextColor3 = if phase == "Victory" then Color.Gold else Color.Red
 	else
-		statusLabel.Text = "준비 중..."
+		statusLabel.Text = ""
 	end
 end
 
-local function refreshCash()
-	local cash = player:GetAttribute("Cash") or 0
-	cashLabel.Text = `{cash} 코인`
-	for _, entry in shopButtons do
-		entry.Price.TextColor3 = if cash >= entry.Cost then GOLD else RED
-	end
-end
-
-local function refreshScale()
-	local camera = Workspace.CurrentCamera
-	if camera then
-		scale.Scale = math.clamp(camera.ViewportSize.Y / 720, 0.55, 1.4)
-	end
+function Hud.setVisible(visible: boolean)
+	gui.Enabled = visible
 end
 
 function Hud.start()
+	Text.bind(skipButton, "StartNow")
+	Text.bind(confirmButton, "PlaceHere")
 	State.AttributeChanged:Connect(refreshState)
-	player:GetAttributeChangedSignal("Cash"):Connect(refreshCash)
-	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale)
-	refreshState()
-	refreshCash()
-	refreshScale()
-	gui.Parent = player:WaitForChild("PlayerGui")
+	player:GetAttributeChangedSignal("Cash"):Connect(refreshSlots)
+	for index = 1, Config.LoadoutSlots do
+		player:GetAttributeChangedSignal("Slot" .. index):Connect(refreshSlots)
+	end
+	Text.onChanged(refreshState)
+	Text.onChanged(refreshSlots)
 end
 
 return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="26">
+        <Item class="LocalScript" referent="37">
           <Properties>
             <string name="Name">Main</string>
-            <string name="Source"><![CDATA[-- 입력 처리: 타워 설치 미리보기, 선택, 업그레이드, 판매
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
+            <string name="Source"><![CDATA[-- 클라이언트 시작점: 처음에는 메뉴만, 게임이 시작되면 게임 화면만 보여 줍니다.
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
 
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
-local Placement = require(Shared:WaitForChild("Placement"))
-local TowerModel = require(Shared:WaitForChild("TowerModel"))
+local player = Players.LocalPlayer
+while not player:GetAttribute("Ready") do
+	player:GetAttributeChangedSignal("Ready"):Wait()
+end
+
+local Build = require(script.Parent:WaitForChild("Build"))
 local EnemyRenderer = require(script.Parent:WaitForChild("EnemyRenderer"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
 local ShotEffects = require(script.Parent:WaitForChild("ShotEffects"))
 
-local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local map = Workspace:WaitForChild("Map")
-local towersFolder = Workspace:WaitForChild("Towers")
-
-local OK_COLOR = Color3.fromRGB(90, 220, 110)
-local BAD_COLOR = Color3.fromRGB(230, 80, 70)
-local RANGE_COLOR = Color3.fromRGB(120, 190, 255)
-
-local placing: string? = nil -- 설치 중인 타워 종류
-local usingTouch = false
-local ghost: Model? = nil
-local ghostPosition: Vector3? = nil
-local selected: Model? = nil
-local selectedConnections: { RBXScriptConnection } = {}
-local busy = false -- 서버 응답을 기다리는 동안 중복 요청을 막습니다
-
--- 사거리 원과 선택 테두리는 하나씩만 만들어 재사용합니다.
-local rangeDisc = Instance.new("Part")
-rangeDisc.Name = "RangeDisc"
-rangeDisc.Shape = Enum.PartType.Cylinder
-rangeDisc.Anchored = true
-rangeDisc.CanCollide = false
-rangeDisc.CanQuery = false
-rangeDisc.CanTouch = false
-rangeDisc.CastShadow = false
-rangeDisc.Material = Enum.Material.Neon
-rangeDisc.Transparency = 0.75
-
-local highlight = Instance.new("Highlight")
-highlight.FillTransparency = 1
-highlight.Enabled = false
-highlight.Parent = script
-
-local function showRange(position: Vector3, range: number, color: Color3)
-	rangeDisc.Size = Vector3.new(0.1, range * 2, range * 2)
-	-- 원기둥은 X축 방향으로 서 있으므로 눕혀서 바닥에 깝니다.
-	rangeDisc.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	rangeDisc.Color = color
-	rangeDisc.Parent = Workspace
-end
-
-local function raycast(ray: Ray, targets: { Instance }): RaycastResult?
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = targets
-	return Workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
-end
-
-local function mouseRay(): Ray
-	local position = UserInputService:GetMouseLocation()
-	return Workspace.CurrentCamera:ViewportPointToRay(position.X, position.Y)
-end
-
-local function selectTower(tower: Model?)
-	for _, connection in selectedConnections do
-		connection:Disconnect()
+local function refresh()
+	local inMatch = player:GetAttribute("InMatch") == true
+	Menu.setVisible(not inMatch)
+	Hud.setVisible(inMatch)
+	if not inMatch then
+		Build.cancel()
 	end
-	table.clear(selectedConnections)
-	selected = tower
-	highlight.Adornee = tower
-	highlight.Enabled = tower ~= nil
-	Hud.showTower(tower)
-	if not tower then
-		rangeDisc.Parent = nil
-		return
-	end
+	-- 메뉴에서는 채팅, 플레이어 목록 같은 로블록스 기본 UI도 숨깁니다.
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, inMatch)
+	end)
+end
 
+Menu.start()
+Hud.start()
+Build.start()
+EnemyRenderer.start()
+ShotEffects.start()
+player:GetAttributeChangedSignal("InMatch"):Connect(refresh)
+refresh()
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="38">
+          <Properties>
+            <string name="Name">Menu</string>
+            <string name="Source"><![CDATA[-- 메인 메뉴: 게임 시작(방), 편성, 설정, 상점
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Server = require(script.Parent:WaitForChild("Server"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local Text = require(script.Parent:WaitForChild("Text"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local player = Players.LocalPlayer
+local roomsFolder = ReplicatedStorage:WaitForChild("Rooms")
+local Color = Ui.Color
+
+local Menu = {}
+
+local gui = Ui.screen("MainMenu", 10)
+gui.Enabled = false
+gui.IgnoreGuiInset = true
+-- 게임 세상이 보이지 않도록 화면 전체를 덮습니다. (UIScale로 줄어들어도 남는 곳이 없게 크게)
+Ui.create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(4, 4),
+	BackgroundColor3 = Color.Background,
+	BorderSizePixel = 0,
+	Active = true,
+	ZIndex = 0,
+}, gui)
+
+local pages: { [string]: any } = {}
+
+local function showPage(name: string)
+	for pageName, page in pages do
+		page.Visible = pageName == name
+	end
+end
+
+-- 제목과 뒤로 버튼이 있는 900 x 600 페이지
+local function createPage(name: string): any
+	local page = Ui.group({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(900, 600),
+		Visible = false,
+	}, gui)
+	Text.bind(Ui.label({ Size = UDim2.new(1, 0, 0, 50), TextSize = 34 }, page), name)
+	local back = Ui.button({
+		Position = UDim2.fromOffset(0, 3),
+		Size = UDim2.fromOffset(120, 44),
+		BackgroundColor3 = Color.Card,
+	}, page, function()
+		showPage("Home")
+	end)
+	Text.bind(back, "Back")
+	pages[name] = page
+	return page
+end
+
+----------------------------------------------------------------
+-- 첫 화면
+----------------------------------------------------------------
+local function buildHome()
+	local home = Ui.group({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(500, 560),
+	}, gui)
+	pages.Home = home
+	Text.bind(Ui.label({ Size = UDim2.new(1, 0, 0, 120), TextSize = 64 }, home), "Title")
+
+	for index, name in { "Play", "Loadout", "Settings", "Shop" } do
+		local button = Ui.button({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 150 + (index - 1) * 96),
+			Size = UDim2.fromOffset(340, 80),
+			TextSize = 28,
+			BackgroundColor3 = if name == "Play" then Color.Green else Color.Card,
+		}, home, function()
+			showPage(name)
+		end)
+		Text.bind(button, name)
+	end
+end
+
+----------------------------------------------------------------
+-- 게임 시작: 방 만들기와 목록 / 방 안
+----------------------------------------------------------------
+local function playersIn(roomId: number): { Player }
+	local list = {}
+	for _, other in Players:GetPlayers() do
+		if other:GetAttribute("RoomId") == roomId then
+			table.insert(list, other)
+		end
+	end
+	return list
+end
+
+local function buildCreatePanel(lobby: any)
+	local panel = Ui.panel({ Size = UDim2.new(0, 300, 1, 0) }, lobby)
+	Text.bind(Ui.label({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 30), TextSize = 24 }, panel), "CreateRoom")
+	Text.bind(Ui.label({ Position = UDim2.fromOffset(0, 90), Size = UDim2.new(1, 0, 0, 24), TextColor3 = Color.Muted }, panel), "MaxPlayers")
+
+	local capacity = Config.MaxRoomPlayers
+	local buttons = {}
+	local row = Ui.group({ Position = UDim2.fromOffset(0, 124), Size = UDim2.new(1, 0, 0, 60) }, panel)
+	Ui.row(row, 8)
 	local function refresh()
-		local info = Config.Towers[tower:GetAttribute("Type")]
-		showRange(tower:GetPivot().Position, info.Levels[tower:GetAttribute("Level")].Range, RANGE_COLOR)
-		Hud.showTower(tower)
+		for number, button in buttons do
+			button.BackgroundColor3 = if number == capacity then Color.Blue else Color.Card
+		end
+	end
+	for number = 1, Config.MaxRoomPlayers do
+		buttons[number] = Ui.button({
+			LayoutOrder = number,
+			Size = UDim2.fromOffset(58, 58),
+			Text = tostring(number),
+			TextSize = 24,
+		}, row, function()
+			capacity = number
+			refresh()
+		end)
 	end
 	refresh()
-	table.insert(selectedConnections, tower:GetAttributeChangedSignal("Level"):Connect(refresh))
-	table.insert(selectedConnections, tower.AncestryChanged:Connect(function()
-		if not tower:IsDescendantOf(Workspace) and selected == tower then
-			selectTower(nil)
+
+	local create = Ui.button({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 216),
+		Size = UDim2.fromOffset(256, 60),
+		TextSize = 22,
+		BackgroundColor3 = Color.Green,
+	}, panel, function()
+		Server.request("CreateRoom", capacity)
+	end)
+	Text.bind(create, "CreateRoom")
+end
+
+-- 방 목록을 만들고, 목록을 새로 그리는 함수를 돌려줍니다.
+local function buildRoomList(lobby: any): () -> ()
+	local panel = Ui.panel({ Position = UDim2.fromOffset(316, 0), Size = UDim2.new(1, -316, 1, 0) }, lobby)
+	Text.bind(Ui.label({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 30), TextSize = 24 }, panel), "RoomList")
+	local emptyLabel = Ui.label({ Position = UDim2.fromOffset(0, 200), Size = UDim2.new(1, 0, 0, 30), TextColor3 = Color.Muted }, panel)
+	Text.bind(emptyLabel, "NoRooms")
+	local list = Ui.create("ScrollingFrame", {
+		Position = UDim2.fromOffset(16, 72),
+		Size = UDim2.new(1, -32, 1, -88),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, panel)
+	Ui.create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+
+	return function()
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
 		end
-	end))
-end
+		local rooms = roomsFolder:GetChildren()
+		emptyLabel.Visible = #rooms == 0
+		for _, room in rooms do
+			local id = room:GetAttribute("Id")
+			local size = room:GetAttribute("Capacity")
+			local count = #playersIn(id)
+			local playing = room:GetAttribute("Playing")
+			local open = not playing and count < size
 
-local function stopPlacing()
-	placing = nil
-	ghostPosition = nil
-	if ghost then
-		ghost:Destroy()
-		ghost = nil
-	end
-	rangeDisc.Parent = nil
-	Hud.setPlacing(nil, false)
-end
-
-local function startPlacing(typeName: string)
-	local same = placing == typeName
-	stopPlacing()
-	if same then
-		return -- 같은 버튼을 다시 누르면 취소
-	end
-	selectTower(nil)
-	placing = typeName
-	usingTouch = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
-
-	local model = TowerModel.create(typeName)
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.CastShadow = false
-			part.Transparency = 0.5
+			local row = Ui.panel({ LayoutOrder = id, Size = UDim2.new(1, -10, 0, 64), BackgroundColor3 = Color.Card }, list)
+			Ui.label({
+				Position = UDim2.fromOffset(16, 0),
+				Size = UDim2.new(1, -240, 1, 0),
+				Text = Text.get("RoomName", { name = room:GetAttribute("HostName") }),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}, row)
+			Ui.label({
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -136, 0, 0),
+				Size = UDim2.new(0, 70, 1, 0),
+				Text = `{count}/{size}`,
+				TextColor3 = Color.Muted,
+			}, row)
+			Ui.button({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.fromOffset(110, 42),
+				Text = Text.get(if playing then "Playing" else "Join"),
+				BackgroundColor3 = if open then Color.Blue else Color.Gray,
+			}, row, function()
+				Server.request("JoinRoom", id)
+			end)
 		end
 	end
-	ghost = model
-	Hud.setPlacing(typeName, usingTouch)
 end
 
-local function moveGhost(ray: Ray)
-	local hit = raycast(ray, { map:WaitForChild("Ground") })
-	if hit then
-		ghostPosition = Vector3.new(hit.Position.X, 0, hit.Position.Z)
+-- 방 안 화면을 만들고, 화면과 내용을 새로 그리는 함수를 돌려줍니다.
+local function buildRoomPanel(page: any): (any, (any) -> ())
+	local panel = Ui.panel({
+		Position = UDim2.fromOffset(0, 70),
+		Size = UDim2.new(1, 0, 1, -70),
+		Visible = false,
+	}, page)
+	local title = Ui.label({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 36), TextSize = 28 }, panel)
+	local seatRow = Ui.group({ Position = UDim2.fromOffset(0, 110), Size = UDim2.new(1, 0, 0, 180) }, panel)
+	Ui.row(seatRow, 16)
+	local seats = {}
+	for index = 1, Config.MaxRoomPlayers do
+		local seat = Ui.panel({ LayoutOrder = index, Size = UDim2.fromOffset(190, 170), BackgroundColor3 = Color.Card }, seatRow)
+		seats[index] = {
+			Frame = seat,
+			Name = Ui.label({
+				Position = UDim2.fromOffset(8, 56),
+				Size = UDim2.new(1, -16, 0, 30),
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			}, seat),
+			Role = Ui.label({
+				Position = UDim2.fromOffset(0, 94),
+				Size = UDim2.new(1, 0, 0, 24),
+				TextSize = 16,
+				TextColor3 = Color.Gold,
+			}, seat),
+		}
+	end
+
+	local start = Ui.button({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 330),
+		Size = UDim2.fromOffset(300, 64),
+		TextSize = 24,
+		BackgroundColor3 = Color.Green,
+	}, panel, function()
+		Server.request("StartMatch")
+	end)
+	Text.bind(start, "StartMatch")
+	local waiting = Ui.label({ Position = UDim2.fromOffset(0, 345), Size = UDim2.new(1, 0, 0, 30), TextColor3 = Color.Muted }, panel)
+	Text.bind(waiting, "WaitingHost")
+	local leave = Ui.button({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 414),
+		Size = UDim2.fromOffset(300, 50),
+		BackgroundColor3 = Color.Red,
+	}, panel, function()
+		Server.request("LeaveRoom")
+	end)
+	Text.bind(leave, "LeaveRoom")
+
+	return panel, function(room: any)
+		local hostId = room:GetAttribute("HostId")
+		local capacity = room:GetAttribute("Capacity")
+		local inside = playersIn(room:GetAttribute("Id"))
+		local roomName = Text.get("RoomName", { name = room:GetAttribute("HostName") })
+		title.Text = `{roomName}  ({#inside}/{capacity})`
+		for index, seat in seats do
+			local member = inside[index]
+			seat.Frame.Visible = index <= capacity
+			seat.Name.Text = if member then member.DisplayName else Text.get("EmptySeat")
+			seat.Name.TextColor3 = if member then Color.White else Color.Muted
+			seat.Role.Text = if member and member.UserId == hostId then Text.get("Host") else ""
+		end
+		start.Visible = hostId == player.UserId
+		waiting.Visible = hostId ~= player.UserId
 	end
 end
 
--- 서버에 요청하고, 거절되면 이유를 화면에 보여 줍니다.
-local function request(remote: RemoteFunction, ...): boolean
+local function buildPlay()
+	local page = createPage("Play")
+	local lobby = Ui.group({ Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 1, -70) }, page)
+	buildCreatePanel(lobby)
+	local refreshList = buildRoomList(lobby)
+	local roomPanel, refreshRoom = buildRoomPanel(page)
+
+	local function refresh()
+		local roomId = player:GetAttribute("RoomId") or 0
+		local myRoom = nil
+		for _, room in roomsFolder:GetChildren() do
+			if room:GetAttribute("Id") == roomId then
+				myRoom = room
+			end
+		end
+		lobby.Visible = myRoom == nil
+		roomPanel.Visible = myRoom ~= nil
+		if myRoom then
+			refreshRoom(myRoom)
+		else
+			refreshList()
+		end
+	end
+
+	local function watchRoom(room: Instance)
+		room.AttributeChanged:Connect(refresh)
+	end
+	local function watchPlayer(other: Player)
+		other:GetAttributeChangedSignal("RoomId"):Connect(refresh)
+	end
+	for _, room in roomsFolder:GetChildren() do
+		watchRoom(room)
+	end
+	for _, other in Players:GetPlayers() do
+		watchPlayer(other)
+	end
+	roomsFolder.ChildAdded:Connect(function(room)
+		watchRoom(room)
+		refresh()
+	end)
+	roomsFolder.ChildRemoved:Connect(refresh)
+	Players.PlayerAdded:Connect(watchPlayer)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(refresh)
+	end)
+	Text.onChanged(refresh)
+end
+
+----------------------------------------------------------------
+-- 편성
+----------------------------------------------------------------
+local function isEquipped(typeName: string): boolean
+	for index = 1, Config.LoadoutSlots do
+		if player:GetAttribute("Slot" .. index) == typeName then
+			return true
+		end
+	end
+	return false
+end
+
+local function buildLoadout()
+	local page = createPage("Loadout")
+	local selected: string? = nil
+	local cards = {}
+	local slots = {}
+	local hint
+
+	local function refresh()
+		for typeName, card in cards do
+			card.Frame.Visible = player:GetAttribute("Owned_" .. typeName) == true
+			card.Stroke.Enabled = selected == typeName
+			card.Status.Text = if isEquipped(typeName) then Text.get("Equipped") else ""
+		end
+		for index, slot in slots do
+			local typeName = player:GetAttribute("Slot" .. index) or ""
+			local filled = typeName ~= ""
+			slot.SetPortrait(if filled then typeName else nil)
+			slot.Name.Text = Text.get(if filled then "Tower_" .. typeName else "Empty")
+			slot.Name.TextColor3 = if filled then Color.White else Color.Muted
+		end
+		if selected then
+			hint.Text = Text.get("LoadoutPick", { name = Text.get("Tower_" .. selected) })
+			hint.TextColor3 = Color.Gold
+		else
+			hint.Text = Text.get("LoadoutHint")
+			hint.TextColor3 = Color.Muted
+		end
+	end
+
+	-- 타워를 고른 상태면 그 칸에 장착하고, 아니면 칸을 비웁니다.
+	local function onSlot(index: number)
+		local current = player:GetAttribute("Slot" .. index) or ""
+		local newType = if selected and selected ~= current then selected else ""
+		if newType == "" and current == "" then
+			Server.notify("PickTower")
+			return
+		end
+		if Server.request("SetLoadoutSlot", index, newType) then
+			selected = nil
+		end
+		refresh()
+	end
+
+	Text.bind(
+		Ui.label({ Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 0, 26), TextColor3 = Color.Muted }, page),
+		"OwnedTowers"
+	)
+	local ownedRow = Ui.group({ Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 220) }, page)
+	Ui.row(ownedRow, 16)
+	for order, typeName in Config.TowerOrder do
+		local card = Ui.button({
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(170, 210),
+			BackgroundColor3 = Color.Card,
+		}, ownedRow, function()
+			selected = if selected == typeName then nil else typeName
+			refresh()
+		end)
+		Ui.portrait({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 140) }, card)(typeName)
+		Text.bind(Ui.label({ Position = UDim2.fromOffset(0, 148), Size = UDim2.new(1, 0, 0, 26) }, card), "Tower_" .. typeName)
+		cards[typeName] = {
+			Frame = card,
+			Stroke = Ui.create("UIStroke", {
+				Color = Color.Gold,
+				Thickness = 4,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Enabled = false,
+			}, card),
+			Status = Ui.label({
+				Position = UDim2.fromOffset(0, 176),
+				Size = UDim2.new(1, 0, 0, 22),
+				TextSize = 14,
+				TextColor3 = Color.Gold,
+			}, card),
+		}
+		player:GetAttributeChangedSignal("Owned_" .. typeName):Connect(refresh)
+	end
+
+	hint = Ui.label({ Position = UDim2.fromOffset(0, 334), Size = UDim2.new(1, 0, 0, 26), TextSize = 16 }, page)
+
+	local slotRow = Ui.group({ Position = UDim2.fromOffset(0, 374), Size = UDim2.new(1, 0, 0, 210) }, page)
+	Ui.row(slotRow, 12)
+	for index = 1, Config.LoadoutSlots do
+		local slot = Ui.button({
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(164, 200),
+			BackgroundColor3 = Color.Panel,
+		}, slotRow, function()
+			onSlot(index)
+		end)
+		Ui.label({
+			Position = UDim2.fromOffset(12, 8),
+			Size = UDim2.fromOffset(30, 22),
+			Text = tostring(index),
+			TextColor3 = Color.Muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, slot)
+		slots[index] = {
+			SetPortrait = Ui.portrait({ Position = UDim2.fromOffset(10, 14), Size = UDim2.new(1, -20, 0, 140) }, slot),
+			Name = Ui.label({ Position = UDim2.fromOffset(0, 160), Size = UDim2.new(1, 0, 0, 26), TextSize = 16 }, slot),
+		}
+		player:GetAttributeChangedSignal("Slot" .. index):Connect(refresh)
+	end
+	Text.onChanged(refresh)
+end
+
+----------------------------------------------------------------
+-- 상점 (가격을 정하기 전이라 보여 주기만 합니다)
+----------------------------------------------------------------
+local function buildShop()
+	local page = createPage("Shop")
+	local row = Ui.group({ Position = UDim2.fromOffset(0, 90), Size = UDim2.new(1, 0, 0, 440) }, page)
+	Ui.row(row, 20)
+
+	for order, typeName in Config.TowerOrder do
+		local info = Config.Towers[typeName]
+		local card = Ui.panel({ LayoutOrder = order, Size = UDim2.fromOffset(280, 430) }, row)
+		Ui.portrait({ Position = UDim2.fromOffset(20, 12), Size = UDim2.new(1, -40, 0, 250) }, card)(typeName)
+		Text.bind(
+			Ui.label({ Position = UDim2.fromOffset(0, 270), Size = UDim2.new(1, 0, 0, 32), TextSize = 24 }, card),
+			"Tower_" .. typeName
+		)
+		local description = Ui.label({
+			Position = UDim2.fromOffset(0, 306),
+			Size = UDim2.new(1, 0, 0, 24),
+			TextSize = 15,
+			Font = Enum.Font.Gotham,
+			TextColor3 = Color.Muted,
+		}, card)
+		Text.bind(description, "Desc_" .. typeName)
+		local price = Ui.label({ Position = UDim2.fromOffset(0, 344), Size = UDim2.new(1, 0, 0, 28), TextColor3 = Color.Gold, TextSize = 20 }, card)
+		local status = Ui.label({ Position = UDim2.fromOffset(0, 380), Size = UDim2.new(1, 0, 0, 26), TextSize = 16 }, card)
+
+		local attribute = "Owned_" .. typeName
+		local function refresh()
+			local owned = player:GetAttribute(attribute) == true
+			price.Text = if info.ShopPrice then Text.get("Price", { price = info.ShopPrice }) else Text.get("PriceUnset")
+			status.Text = Text.get(if owned then "Owned" else "NotOwnedYet")
+			status.TextColor3 = if owned then Color3.fromRGB(120, 220, 140) else Color.Muted
+		end
+		player:GetAttributeChangedSignal(attribute):Connect(refresh)
+		Text.onChanged(refresh)
+	end
+end
+
+----------------------------------------------------------------
+-- 설정
+----------------------------------------------------------------
+local function buildSettings()
+	local page = createPage("Settings")
+
+	local function settingRow(y: number, key: string): any
+		local row = Ui.panel({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, y),
+			Size = UDim2.fromOffset(620, 100),
+		}, page)
+		local name = Ui.label({
+			Position = UDim2.fromOffset(28, 0),
+			Size = UDim2.new(0, 200, 1, 0),
+			TextSize = 24,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		Text.bind(name, key)
+		return row
+	end
+
+	local soundButton
+	local function refreshSound()
+		local on = Sounds.isEnabled()
+		soundButton.Text = Text.get(if on then "On" else "Off")
+		soundButton.BackgroundColor3 = if on then Color.Green else Color.Gray
+	end
+	soundButton = Ui.button({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -24, 0.5, 0),
+		Size = UDim2.fromOffset(140, 56),
+		TextSize = 20,
+	}, settingRow(140, "Sound"), function()
+		Sounds.setEnabled(not Sounds.isEnabled())
+		refreshSound()
+	end)
+	Text.onChanged(refreshSound)
+
+	local languageRow = settingRow(260, "Language")
+	local languageButtons = {}
+	for index, entry in { { "en", "English" }, { "ko", "한국어" } } do
+		languageButtons[entry[1]] = Ui.button({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -24 - (index - 1) * 152, 0.5, 0),
+			Size = UDim2.fromOffset(140, 56),
+			TextSize = 20,
+			Text = entry[2],
+		}, languageRow, function()
+			Text.setLanguage(entry[1])
+		end)
+	end
+	Text.onChanged(function()
+		for language, button in languageButtons do
+			button.BackgroundColor3 = if language == Text.getLanguage() then Color.Blue else Color.Card
+		end
+	end)
+end
+
+function Menu.start()
+	buildHome()
+	buildPlay()
+	buildLoadout()
+	buildShop()
+	buildSettings()
+	showPage("Home")
+end
+
+function Menu.setVisible(visible: boolean)
+	gui.Enabled = visible
+end
+
+return Menu
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="39">
+          <Properties>
+            <string name="Name">Server</string>
+            <string name="Source"><![CDATA[-- 서버에 요청하고, 거절되면 이유를 화면에 잠깐 보여 줍니다.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Text = require(script.Parent:WaitForChild("Text"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local Server = {}
+
+local gui = Ui.screen("Toast", 20)
+local toast = Ui.label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 128),
+	Size = UDim2.fromOffset(560, 40),
+	BackgroundColor3 = Color3.fromRGB(60, 25, 28),
+	BackgroundTransparency = 0.1,
+	TextColor3 = Color3.fromRGB(255, 190, 175),
+	Visible = false,
+}, gui)
+Ui.corner(toast, 10)
+
+local toastId = 0
+local busy = false -- 응답을 기다리는 동안 중복 요청을 막습니다
+
+function Server.notify(key: string)
+	toastId += 1
+	local id = toastId
+	toast.Text = Text.get(key)
+	toast.Visible = true
+	task.delay(2.5, function()
+		if toastId == id then
+			toast.Visible = false
+		end
+	end)
+end
+
+function Server.request(remoteName: string, ...): boolean
 	if busy then
 		return false
 	end
 	busy = true
-	local sent, success, message = pcall(remote.InvokeServer, remote, ...)
+	local remote = Remotes:WaitForChild(remoteName)
+	local sent, success, reason = pcall(remote.InvokeServer, remote, ...)
 	busy = false
 	if not sent then
-		Hud.notify("서버와 통신하지 못했어요")
+		Server.notify("NoServer")
 		return false
 	end
-	if not success and message then
-		Hud.notify(message)
+	if not success and reason then
+		Server.notify(reason)
 	end
 	return success == true
 end
 
-local function tryPlace()
-	local typeName, position = placing, ghostPosition
-	if not typeName then
-		return
-	end
-	if not position then
-		Hud.notify("먼저 바닥을 눌러 위치를 정하세요")
-		return
-	end
-	local allowed, reason = Placement.check(position)
-	if not allowed then
-		Hud.notify(reason :: string)
-		return
-	end
-	if request(Remotes:WaitForChild("PlaceTower"), typeName, position) and placing == typeName then
-		stopPlacing()
-	end
-end
-
-local function selectFromRay(ray: Ray)
-	local hit = raycast(ray, { towersFolder, map })
-	local node: Instance? = hit and hit.Instance
-	while node and node.Parent ~= towersFolder do
-		node = node.Parent
-	end
-	selectTower(node :: Model?)
-end
-
-Hud.onTowerButton = startPlacing
-Hud.onConfirmPlace = tryPlace
-Hud.onSkip = function()
-	Remotes:WaitForChild("SkipCountdown"):FireServer()
-end
-Hud.onUpgrade = function()
-	if selected then
-		request(Remotes:WaitForChild("UpgradeTower"), selected)
-	end
-end
-Hud.onSell = function()
-	if selected then
-		request(Remotes:WaitForChild("SellTower"), selected)
-	end
-end
-
-local NUMBER_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
-
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		if placing then
-			moveGhost(mouseRay())
-			tryPlace()
-		else
-			selectFromRay(mouseRay())
-		end
-	elseif input.KeyCode == Enum.KeyCode.Q then
-		if placing then
-			stopPlacing()
-		else
-			selectTower(nil)
-		end
-	else
-		local index = table.find(NUMBER_KEYS, input.KeyCode)
-		if index and Config.TowerOrder[index] then
-			startPlacing(Config.TowerOrder[index])
-		end
-	end
-end)
-
-UserInputService.TouchTap:Connect(function(positions, processed)
-	if processed or not positions[1] then
-		return
-	end
-	local ray = Workspace.CurrentCamera:ScreenPointToRay(positions[1].X, positions[1].Y)
-	if placing then
-		moveGhost(ray)
-	else
-		selectFromRay(ray)
-	end
-end)
-
-RunService.RenderStepped:Connect(function()
-	if not placing or not ghost then
-		return
-	end
-	if not usingTouch then
-		moveGhost(mouseRay())
-	end
-	if not ghostPosition then
-		return
-	end
-	ghost.Parent = Workspace
-	ghost:PivotTo(CFrame.new(ghostPosition))
-	local color = if Placement.check(ghostPosition) then OK_COLOR else BAD_COLOR
-	for _, part in ghost:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.Color = color
-		end
-	end
-	showRange(ghostPosition, Config.Towers[placing].Levels[1].Range, color)
-end)
-
--- 새 게임이 시작되거나 게임이 끝나면 설치 중이던 것을 정리합니다.
-local State = ReplicatedStorage:WaitForChild("GameState")
-State:GetAttributeChangedSignal("Phase"):Connect(function()
-	local phase = State:GetAttribute("Phase")
-	if phase == "Victory" or phase == "Defeat" then
-		stopPlacing()
-		selectTower(nil)
-	end
-end)
-
-EnemyRenderer.start()
-ShotEffects.start()
-Hud.start()
+return Server
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">ShotEffects</string>
-            <string name="Source"><![CDATA[-- 타워가 쏠 때의 회전, 광선, 폭발 효과
+            <string name="Source"><![CDATA[-- 타워가 쏠 때 몸 돌리기, 총알 자국, 수류탄과 폭발 효과
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+
+local player = Players.LocalPlayer
 
 local ShotEffects = {}
 
@@ -1600,37 +2553,67 @@ local function fadeOut(p: Part, duration: number, goal)
 	Debris:AddItem(p, duration)
 end
 
-local function onShot(tower: Model?, target: Vector3, splash: number?)
+local function explode(position: Vector3, radius: number)
+	local blast = effectPart(Color3.fromRGB(255, 160, 60))
+	blast.Shape = Enum.PartType.Ball
+	blast.Size = Vector3.one
+	blast.Transparency = 0.4
+	blast.Position = position
+	fadeOut(blast, 0.3, { Size = Vector3.one * radius * 2 })
+	Sounds.play("Explosion")
+end
+
+-- 수류탄이 포물선으로 날아가 터집니다.
+local function throwGrenade(origin: Vector3, target: Vector3, splash: number, flightTime: number)
+	local grenade = effectPart(Color3.fromRGB(45, 75, 40))
+	grenade.Material = Enum.Material.SmoothPlastic
+	grenade.Shape = Enum.PartType.Ball
+	grenade.Size = Vector3.one * 0.9
+	grenade.Position = origin
+	grenade.Parent = Workspace
+
+	local elapsed = 0
+	while elapsed < flightTime do
+		elapsed += RunService.Heartbeat:Wait()
+		local alpha = math.min(1, elapsed / flightTime)
+		grenade.Position = origin:Lerp(target, alpha) + Vector3.new(0, math.sin(alpha * math.pi) * 5, 0)
+	end
+	grenade:Destroy()
+	if player:GetAttribute("InMatch") then
+		explode(target, splash)
+	end
+end
+
+local function onShot(tower: Model?, target: Vector3, splash: number?, flightTime: number?)
 	-- 이미 팔렸거나 아직 도착하지 않은 타워는 nil로 올 수 있습니다.
-	if not tower or not tower.Parent then
+	if not tower or not tower.Parent or not player:GetAttribute("InMatch") then
 		return
 	end
-	local head = tower:FindFirstChild("Head")
-	local info = Config.Towers[tower:GetAttribute("Type")]
-	if not head or not info then
+	local unit = tower:FindFirstChild("Unit") :: Model?
+	local weapon = unit and unit:FindFirstChild("Weapon") :: BasePart?
+	if not unit or not weapon then
 		return
 	end
 
-	local origin = head:GetPivot().Position
-	local flat = Vector3.new(target.X, origin.Y, target.Z)
-	if (flat - origin).Magnitude > 0.1 then
-		head:PivotTo(CFrame.lookAt(origin, flat))
+	local center = unit:GetPivot().Position
+	local flat = Vector3.new(target.X, center.Y, target.Z)
+	if (flat - center).Magnitude > 0.1 then
+		unit:PivotTo(CFrame.lookAt(center, flat))
 	end
 
+	local origin = weapon.Position
+	if splash and flightTime then
+		throwGrenade(origin, target, splash, flightTime)
+		return
+	end
+
+	Sounds.play(tower:GetAttribute("Type"))
 	local offset = target - origin
 	if offset.Magnitude > 0.1 then
-		local beam = effectPart(info.Color)
-		beam.Size = Vector3.new(0.25, 0.25, offset.Magnitude)
-		beam.CFrame = CFrame.lookAt(origin + offset / 2, target)
-		fadeOut(beam, 0.15, {})
-	end
-	if splash then
-		local blast = effectPart(info.Color)
-		blast.Shape = Enum.PartType.Ball
-		blast.Size = Vector3.one
-		blast.Transparency = 0.4
-		blast.Position = target
-		fadeOut(blast, 0.3, { Size = Vector3.one * splash * 2 })
+		local tracer = effectPart(Color3.fromRGB(255, 225, 130))
+		tracer.Size = Vector3.new(0.15, 0.15, offset.Magnitude)
+		tracer.CFrame = CFrame.lookAt(origin + offset / 2, target)
+		fadeOut(tracer, 0.12, {})
 	end
 end
 
@@ -1642,25 +2625,458 @@ return ShotEffects
 ]]></string>
           </Properties>
         </Item>
+        <Item class="ModuleScript" referent="41">
+          <Properties>
+            <string name="Name">Sounds</string>
+            <string name="Source"><![CDATA[-- 효과음. 로블록스에 기본으로 들어 있는 소리만 사용합니다.
+-- 다른 소리로 바꾸려면 Id에 "rbxassetid://숫자"를 넣으세요.
+local SoundService = game:GetService("SoundService")
+
+local SOUNDS = {
+	Click = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.5, Speed = 1 },
+	Place = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.6, Speed = 1 },
+	Pistoler = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.12, Speed = 3 },
+	Sniper = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.3, Speed = 1.8 },
+	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.35, Speed = 1 },
+}
+
+local Sounds = {}
+local enabled = true
+local loaded = {}
+
+-- 나중에 배경 음악을 넣을 때도 이 그룹에 넣으면 설정의 사운드 버튼이 함께 적용됩니다.
+local group = Instance.new("SoundGroup")
+group.Name = "GameSound"
+group.Parent = SoundService
+
+for name, info in SOUNDS do
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = info.Id
+	sound.Volume = info.Volume
+	sound.PlaybackSpeed = info.Speed
+	sound.SoundGroup = group
+	sound.Parent = group
+	loaded[name] = sound
+end
+
+function Sounds.play(name: string)
+	local sound = loaded[name]
+	if sound and enabled then
+		sound:Play()
+	end
+end
+
+function Sounds.isEnabled(): boolean
+	return enabled
+end
+
+function Sounds.setEnabled(value: boolean)
+	enabled = value
+	group.Volume = if value then 1 else 0
+end
+
+return Sounds
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="42">
+          <Properties>
+            <string name="Name">Text</string>
+            <string name="Source"><![CDATA[-- 한국어/영어 문구. 새 문구는 두 언어에 같은 키로 추가하세요. {이름}은 값으로 바뀝니다.
+local Text = {}
+
+local STRINGS = {
+	ko = {
+		Title = "타워 디펜스",
+		Play = "게임 시작",
+		Loadout = "편성",
+		Settings = "설정",
+		Shop = "상점",
+		Back = "← 뒤로",
+
+		CreateRoom = "방 만들기",
+		MaxPlayers = "최대 인원",
+		RoomList = "열려 있는 방",
+		NoRooms = "아직 열린 방이 없어요. 방을 만들어 보세요!",
+		RoomName = "{name}의 방",
+		Join = "참가",
+		Playing = "게임 중",
+		EmptySeat = "빈 자리",
+		Host = "방장",
+		StartMatch = "시작하기",
+		WaitingHost = "방장이 시작하기를 기다리는 중...",
+		LeaveRoom = "방 나가기",
+
+		OwnedTowers = "보유 타워",
+		LoadoutHint = "타워를 고른 뒤 장착할 칸을 누르세요. 장착된 칸을 누르면 해제됩니다.",
+		LoadoutPick = "{name}을(를) 장착할 칸을 누르세요",
+		Empty = "비어 있음",
+		Equipped = "장착 중",
+
+		Owned = "보유 중",
+		NotOwnedYet = "미보유",
+		PriceUnset = "가격 미정",
+		Price = "가격 {price}",
+
+		Sound = "사운드",
+		On = "켜짐",
+		Off = "꺼짐",
+		Language = "언어",
+
+		Tower_Pistoler = "피스톨러",
+		Tower_Grenadier = "그레네디어",
+		Tower_Sniper = "스나이퍼",
+		Desc_Pistoler = "권총을 빠르게 쏩니다",
+		Desc_Grenadier = "수류탄으로 여러 적을 공격",
+		Desc_Sniper = "먼 곳의 적을 강하게 저격",
+
+		Wave = "웨이브 {now}/{max}",
+		Base = "기지 {now}/{max}",
+		Coins = "{amount} 코인",
+		NextWave = "다음 웨이브까지 {seconds}초",
+		Incoming = "적이 몰려옵니다!",
+		StartNow = "바로 시작",
+		Victory = "승리!",
+		Defeat = "기지가 무너졌습니다",
+		ReturnToMenu = "잠시 후 메뉴로 돌아갑니다",
+		PlaceHint = "클릭: 설치   Q: 취소",
+		PlaceHintTouch = "바닥을 눌러 위치를 정하세요 (버튼을 다시 누르면 취소)",
+		PlaceHere = "여기에 설치",
+		Damage = "공격력",
+		Range = "사거리",
+		Cooldown = "공격 간격(초)",
+		Upgrade = "업그레이드 ({cost})",
+		MaxLevelButton = "최고 레벨",
+		Sell = "판매 (+{amount})",
+
+		-- 요청이 거절된 이유
+		OutOfMap = "맵 밖에는 설치할 수 없어요",
+		OnPath = "길 위에는 설치할 수 없어요",
+		OnSpawn = "시작 지점에는 설치할 수 없어요",
+		TooClose = "다른 타워와 너무 가까워요",
+		PickSpot = "먼저 바닥을 눌러 위치를 정하세요",
+		PickTower = "먼저 위에서 타워를 고르세요",
+		BadRequest = "잘못된 요청이에요",
+		NotNow = "지금은 할 수 없어요",
+		NotInLoadout = "편성에 없는 타워예요",
+		NotOwned = "보유하지 않은 타워예요",
+		TowerLimit = "타워를 더 설치할 수 없어요",
+		TowerGone = "타워를 찾을 수 없어요",
+		NotYours = "다른 플레이어의 타워예요",
+		NoCash = "코인이 부족해요",
+		MaxLevel = "이미 최고 레벨이에요",
+		AlreadyInRoom = "이미 방에 들어가 있어요",
+		RoomGone = "방이 사라졌어요",
+		RoomPlaying = "이미 게임 중인 방이에요",
+		RoomFull = "방이 가득 찼어요",
+		HostOnly = "방장만 시작할 수 있어요",
+		MatchBusy = "다른 방이 게임 중이에요. 끝난 뒤 시작할 수 있어요",
+		LoadoutEmpty = "편성이 비어 있는 플레이어가 있어요",
+		NoServer = "서버와 통신하지 못했어요",
+	},
+	en = {
+		Title = "Tower Defense",
+		Play = "Play",
+		Loadout = "Loadout",
+		Settings = "Settings",
+		Shop = "Shop",
+		Back = "← Back",
+
+		CreateRoom = "Create Room",
+		MaxPlayers = "Max players",
+		RoomList = "Open rooms",
+		NoRooms = "No open rooms yet. Create one!",
+		RoomName = "{name}'s room",
+		Join = "Join",
+		Playing = "In game",
+		EmptySeat = "Empty",
+		Host = "Host",
+		StartMatch = "Start",
+		WaitingHost = "Waiting for the host to start...",
+		LeaveRoom = "Leave Room",
+
+		OwnedTowers = "Your towers",
+		LoadoutHint = "Pick a tower, then a slot. Press a filled slot to unequip it.",
+		LoadoutPick = "Choose a slot for {name}",
+		Empty = "Empty",
+		Equipped = "Equipped",
+
+		Owned = "Owned",
+		NotOwnedYet = "Not owned",
+		PriceUnset = "Price TBD",
+		Price = "Price {price}",
+
+		Sound = "Sound",
+		On = "On",
+		Off = "Off",
+		Language = "Language",
+
+		Tower_Pistoler = "Pistoler",
+		Tower_Grenadier = "Grenadier",
+		Tower_Sniper = "Sniper",
+		Desc_Pistoler = "Fires a pistol rapidly",
+		Desc_Grenadier = "Throws grenades at groups",
+		Desc_Sniper = "Heavy shots from far away",
+
+		Wave = "Wave {now}/{max}",
+		Base = "Base {now}/{max}",
+		Coins = "{amount} coins",
+		NextWave = "Next wave in {seconds}s",
+		Incoming = "Enemies incoming!",
+		StartNow = "Start now",
+		Victory = "Victory!",
+		Defeat = "Your base has fallen",
+		ReturnToMenu = "Returning to the menu shortly",
+		PlaceHint = "Click: place   Q: cancel",
+		PlaceHintTouch = "Tap the ground to choose a spot (press the button again to cancel)",
+		PlaceHere = "Place here",
+		Damage = "Damage",
+		Range = "Range",
+		Cooldown = "Cooldown (s)",
+		Upgrade = "Upgrade ({cost})",
+		MaxLevelButton = "Max level",
+		Sell = "Sell (+{amount})",
+
+		OutOfMap = "You can't place outside the map",
+		OnPath = "You can't place on the path",
+		OnSpawn = "You can't place on the spawn point",
+		TooClose = "Too close to another tower",
+		PickSpot = "Tap the ground to choose a spot first",
+		PickTower = "Pick a tower above first",
+		BadRequest = "Invalid request",
+		NotNow = "You can't do that right now",
+		NotInLoadout = "That tower isn't in your loadout",
+		NotOwned = "You don't own that tower",
+		TowerLimit = "You can't place any more towers",
+		TowerGone = "That tower no longer exists",
+		NotYours = "That tower belongs to another player",
+		NoCash = "Not enough coins",
+		MaxLevel = "Already at max level",
+		AlreadyInRoom = "You're already in a room",
+		RoomGone = "That room no longer exists",
+		RoomPlaying = "That room is already in a game",
+		RoomFull = "That room is full",
+		HostOnly = "Only the host can start",
+		MatchBusy = "Another room is playing. Try again when it ends",
+		LoadoutEmpty = "A player has an empty loadout",
+		NoServer = "Couldn't reach the server",
+	},
+}
+
+local language = "ko"
+local listeners = {}
+
+function Text.get(key: string, values: { [string]: any }?): string
+	local template = STRINGS[language][key] or key
+	if not values then
+		return template
+	end
+	return (string.gsub(template, "{(%w+)}", function(name)
+		return tostring(values[name])
+	end))
+end
+
+-- 언어가 바뀔 때마다 실행합니다. 등록할 때도 한 번 실행합니다.
+function Text.onChanged(callback: () -> ())
+	table.insert(listeners, callback)
+	callback()
+end
+
+-- 글자가 고정된 라벨이나 버튼에 사용합니다.
+function Text.bind(object, key: string)
+	Text.onChanged(function()
+		object.Text = Text.get(key)
+	end)
+end
+
+function Text.getLanguage(): string
+	return language
+end
+
+function Text.setLanguage(newLanguage: string)
+	if newLanguage == language or not STRINGS[newLanguage] then
+		return
+	end
+	language = newLanguage
+	for _, callback in listeners do
+		callback()
+	end
+end
+
+return Text
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="43">
+          <Properties>
+            <string name="Name">Ui</string>
+            <string name="Source"><![CDATA[-- 메뉴와 게임 화면이 함께 쓰는 UI 부품
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local TowerModel = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TowerModel"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
+
+local Ui = {}
+
+Ui.Color = {
+	Background = Color3.fromRGB(18, 21, 31),
+	Panel = Color3.fromRGB(32, 37, 52),
+	Card = Color3.fromRGB(46, 53, 73),
+	White = Color3.fromRGB(245, 245, 250),
+	Muted = Color3.fromRGB(165, 172, 190),
+	Gold = Color3.fromRGB(255, 210, 80),
+	Green = Color3.fromRGB(62, 155, 85),
+	Blue = Color3.fromRGB(65, 115, 205),
+	Red = Color3.fromRGB(195, 72, 68),
+	Gray = Color3.fromRGB(85, 90, 105),
+}
+
+function Ui.create(className: string, properties, parent: Instance?): any
+	local object = Instance.new(className) :: any
+	for key, value in properties do
+		object[key] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+-- defaults 위에 properties를 덮어써서 만듭니다.
+local function createWith(className: string, defaults, properties, parent: Instance?): any
+	for key, value in properties do
+		defaults[key] = value
+	end
+	return Ui.create(className, defaults, parent)
+end
+
+function Ui.corner(object: Instance, radius: number)
+	Ui.create("UICorner", { CornerRadius = UDim.new(0, radius) }, object)
+end
+
+function Ui.group(properties, parent: Instance?): any
+	return createWith("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0 }, properties, parent)
+end
+
+function Ui.panel(properties, parent: Instance?): any
+	local frame = createWith("Frame", { BackgroundColor3 = Ui.Color.Panel, BorderSizePixel = 0 }, properties, parent)
+	Ui.corner(frame, 12)
+	return frame
+end
+
+function Ui.label(properties, parent: Instance?): any
+	return createWith("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = Ui.Color.White,
+		TextSize = 18,
+		Text = "",
+	}, properties, parent)
+end
+
+function Ui.button(properties, parent: Instance?, onClick: () -> ()): any
+	local object = createWith("TextButton", {
+		Font = Enum.Font.GothamBold,
+		TextColor3 = Ui.Color.White,
+		TextSize = 18,
+		Text = "",
+		BackgroundColor3 = Ui.Color.Blue,
+		BorderSizePixel = 0,
+	}, properties, parent)
+	Ui.corner(object, 10)
+	object.Activated:Connect(function()
+		Sounds.play("Click")
+		onClick()
+	end)
+	return object
+end
+
+function Ui.row(parent: Instance, padding: number)
+	Ui.create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, padding),
+	}, parent)
+end
+
+-- 타워 모습을 그립니다. 돌려준 함수에 타워 종류를 넣으면 바뀌고, nil이면 비웁니다.
+function Ui.portrait(properties, parent: Instance?): (string?) -> ()
+	local frame = createWith("ViewportFrame", {
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(170, 170, 180),
+		LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = Vector3.new(-1, -2, 2),
+	}, properties, parent)
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	camera.CFrame = CFrame.lookAt(Vector3.new(4, 5, -10), Vector3.new(0, 3.4, -0.5))
+	camera.Parent = frame
+	frame.CurrentCamera = camera
+
+	local shown: string? = nil
+	local model: Model? = nil
+	return function(typeName: string?)
+		if typeName == shown then
+			return
+		end
+		shown = typeName
+		if model then
+			model:Destroy()
+			model = nil
+		end
+		if typeName then
+			local newModel = TowerModel.create(typeName)
+			newModel.Parent = frame
+			model = newModel
+		end
+	end
+end
+
+-- 화면 크기에 맞춰 커지고 작아지는 ScreenGui
+function Ui.screen(name: string, displayOrder: number): any
+	local gui = Ui.create("ScreenGui", {
+		Name = name,
+		ResetOnSpawn = false,
+		DisplayOrder = displayOrder,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	local scale = Ui.create("UIScale", {}, gui)
+	local camera = Workspace.CurrentCamera
+	local function refresh()
+		local size = camera.ViewportSize
+		scale.Scale = math.clamp(math.min(size.Y / 720, size.X / 1000), 0.4, 1.5)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
+	refresh()
+	return gui
+end
+
+return Ui
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="28">
+  <Item class="Workspace" referent="44">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Folder" referent="29">
+    <Item class="Folder" referent="45">
       <Properties>
         <string name="Name">Enemies</string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="30">
+    <Item class="Folder" referent="46">
       <Properties>
         <string name="Name">Map</string>
       </Properties>
-      <Item class="Part" referent="31">
+      <Item class="Part" referent="47">
         <Properties>
           <string name="Name">Ground</string>
           <bool name="Anchored">true</bool>
@@ -1687,7 +3103,7 @@ return ShotEffects
           </Vector3>
         </Properties>
       </Item>
-      <Item class="SpawnLocation" referent="32">
+      <Item class="SpawnLocation" referent="48">
         <Properties>
           <string name="Name">SpawnLocation</string>
           <bool name="Anchored">true</bool>
@@ -1715,7 +3131,7 @@ return ShotEffects
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="33">
+    <Item class="Folder" referent="49">
       <Properties>
         <string name="Name">Towers</string>
       </Properties>

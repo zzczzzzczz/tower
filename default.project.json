@@ -2,6 +2,9 @@
   "name": "TowerDefense",
   "tree": {
     "$className": "DataModel",
+    "Players": {
+      "$properties": { "CharacterAutoLoads": false }
+    },
     "Workspace": {
       "$properties": { "StreamingEnabled": false },
       "Map": {
@@ -41,11 +44,17 @@
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" },
       "GameState": { "$className": "Folder" },
+      "Rooms": { "$className": "Folder" },
       "Remotes": {
         "$className": "Folder",
         "PlaceTower": { "$className": "RemoteFunction" },
         "UpgradeTower": { "$className": "RemoteFunction" },
         "SellTower": { "$className": "RemoteFunction" },
+        "CreateRoom": { "$className": "RemoteFunction" },
+        "JoinRoom": { "$className": "RemoteFunction" },
+        "LeaveRoom": { "$className": "RemoteFunction" },
+        "StartMatch": { "$className": "RemoteFunction" },
+        "SetLoadoutSlot": { "$className": "RemoteFunction" },
         "SkipCountdown": { "$className": "RemoteEvent" },
         "TowerShot": { "$className": "RemoteEvent" }
       }

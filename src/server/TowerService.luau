@@ -3,10 +3,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Path = require(ReplicatedStorage.Shared.Path)
 local Placement = require(ReplicatedStorage.Shared.Placement)
 local TowerModel = require(ReplicatedStorage.Shared.TowerModel)
 local Economy = require(script.Parent.Economy)
 local EnemyService = require(script.Parent.EnemyService)
+local LoadoutService = require(script.Parent.LoadoutService)
 
 local TowerShot = ReplicatedStorage.Remotes.TowerShot
 
@@ -26,10 +28,10 @@ end
 local function findOwned(player: Player, model: any)
 	local tower = if typeof(model) == "Instance" then towers[model] else nil
 	if not tower then
-		return nil, "타워를 찾을 수 없어요"
+		return nil, "TowerGone"
 	end
 	if tower.OwnerId ~= player.UserId then
-		return nil, "다른 플레이어의 타워예요"
+		return nil, "NotYours"
 	end
 	return tower, nil
 end
@@ -37,18 +39,21 @@ end
 function TowerService.place(player: Player, typeName: any, position: any): (boolean, string?)
 	local info = if type(typeName) == "string" then Config.Towers[typeName] else nil
 	if not info or typeof(position) ~= "Vector3" then
-		return false, "잘못된 요청이에요"
+		return false, "BadRequest"
+	end
+	if not LoadoutService.has(player, typeName) then
+		return false, "NotInLoadout"
 	end
 	local allowed, reason = Placement.check(position)
 	if not allowed then
 		return false, reason
 	end
 	if ownedCount(player.UserId) >= Config.MaxTowersPerPlayer then
-		return false, "타워는 최대 " .. Config.MaxTowersPerPlayer .. "개까지예요"
+		return false, "TowerLimit"
 	end
 	local cost = info.Levels[1].Cost
 	if not Economy.trySpend(player, cost) then
-		return false, "코인이 부족해요"
+		return false, "NoCash"
 	end
 
 	local ground = Vector3.new(position.X, 0, position.Z)
@@ -79,10 +84,10 @@ function TowerService.upgrade(player: Player, model: any): (boolean, string?)
 	end
 	local nextLevel = tower.Info.Levels[tower.Level + 1]
 	if not nextLevel then
-		return false, "이미 최고 레벨이에요"
+		return false, "MaxLevel"
 	end
 	if not Economy.trySpend(player, nextLevel.Cost) then
-		return false, "코인이 부족해요"
+		return false, "NoCash"
 	end
 	tower.Level += 1
 	tower.Spent += nextLevel.Cost
@@ -104,16 +109,22 @@ function TowerService.sell(player: Player, model: any): (boolean, string?)
 end
 
 local function shoot(tower, stats, target)
-	local hitPosition = target.Position
-	TowerShot:FireAllClients(tower.Model, hitPosition + Vector3.new(0, target.Info.Size / 2, 0), stats.Splash)
-
-	local targets = if stats.Splash then EnemyService.inRadius(hitPosition, stats.Splash) else { target }
-	for _, enemy in targets do
-		if stats.Slow then
-			EnemyService.slow(enemy, stats.Slow, stats.SlowTime)
-		end
-		EnemyService.damage(enemy, stats.Damage)
+	local height = Vector3.new(0, target.Info.Size / 2, 0)
+	local flightTime = tower.Info.FlightTime
+	if not flightTime then
+		TowerShot:FireAllClients(tower.Model, target.Position + height)
+		EnemyService.damage(target, stats.Damage)
+		return
 	end
+
+	-- 수류탄은 날아가는 동안 적이 이동할 위치로 던집니다.
+	local landing = Path.sample(target.Distance + target.Info.Speed * flightTime)
+	TowerShot:FireAllClients(tower.Model, landing + height, stats.Splash, flightTime)
+	task.delay(flightTime, function()
+		for _, enemy in EnemyService.inRadius(landing, stats.Splash) do
+			EnemyService.damage(enemy, stats.Damage)
+		end
+	end)
 end
 
 function TowerService.step(dt: number)

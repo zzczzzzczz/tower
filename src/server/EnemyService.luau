@@ -48,8 +48,6 @@ function EnemyService.spawn(typeName: string, healthScale: number)
 		Health = health,
 		Distance = 0,
 		Position = start,
-		SlowFactor = 1,
-		SlowUntil = 0,
 		SyncTimer = 0,
 	}
 	enemies[enemy] = true
@@ -58,16 +56,11 @@ function EnemyService.spawn(typeName: string, healthScale: number)
 end
 
 function EnemyService.step(dt: number)
-	local now = os.clock()
 	for enemy in table.clone(enemies) do
 		if not enemies[enemy] then
 			continue -- 이번 프레임에 이미 제거됨
 		end
-		if now >= enemy.SlowUntil then
-			enemy.SlowFactor = 1
-		end
-		local speed = enemy.Info.Speed * enemy.SlowFactor
-		enemy.Distance += speed * dt
+		enemy.Distance += enemy.Info.Speed * dt
 		enemy.Position = Path.sample(enemy.Distance)
 
 		if enemy.Distance >= Path.Length then
@@ -79,7 +72,6 @@ function EnemyService.step(dt: number)
 		enemy.SyncTimer += dt
 		if enemy.SyncTimer >= SYNC_INTERVAL then
 			enemy.SyncTimer = 0
-			enemy.Part:SetAttribute("Speed", speed)
 			enemy.Part:SetAttribute("Distance", enemy.Distance)
 		end
 	end
@@ -96,11 +88,6 @@ function EnemyService.damage(enemy, amount: number)
 	else
 		enemy.Part:SetAttribute("Health", enemy.Health)
 	end
-end
-
-function EnemyService.slow(enemy, factor: number, duration: number)
-	enemy.SlowFactor = math.min(enemy.SlowFactor, factor)
-	enemy.SlowUntil = math.max(enemy.SlowUntil, os.clock() + duration)
 end
 
 function EnemyService.inRadius(position: Vector3, radius: number)
