@@ -1,0 +1,1724 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2</float>
+      <float name="ClockTime">14</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.5</R>
+        <G>0.5</G>
+        <B>0.5</B>
+      </Color3>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">GameState</string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="3">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteFunction" referent="4">
+        <Properties>
+          <string name="Name">PlaceTower</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="5">
+        <Properties>
+          <string name="Name">SellTower</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="6">
+        <Properties>
+          <string name="Name">SkipCountdown</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="7">
+        <Properties>
+          <string name="Name">TowerShot</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="8">
+        <Properties>
+          <string name="Name">UpgradeTower</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="9">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- 게임 밸런스는 대부분 이 파일의 숫자만 바꾸면 조절됩니다.
+local Config = {}
+
+Config.StartCash = 250
+Config.BaseHealth = 20
+Config.FirstCountdown = 20 -- 첫 웨이브 전 준비 시간(초)
+Config.Countdown = 12 -- 웨이브 사이 준비 시간(초)
+Config.RestartDelay = 10 -- 게임이 끝난 뒤 다시 시작할 때까지(초)
+Config.WaveBonusBase = 50
+Config.WaveBonusPerWave = 10
+Config.HealthGrowth = 0.18 -- 웨이브마다 늘어나는 적 체력 비율
+Config.HealthPerExtraPlayer = 0.6 -- 플레이어가 1명 늘 때마다 늘어나는 적 체력 비율
+Config.SellRate = 0.7
+Config.MaxTowersPerPlayer = 20
+
+Config.PathWidth = 8
+Config.TowerSpacing = 5
+-- Workspace.Map.Ground 크기(180 x 130)보다 조금 안쪽
+Config.MapHalfSize = Vector2.new(87, 62)
+
+-- 적이 지나가는 길. 점을 순서대로 잇습니다. (Y는 항상 0)
+Config.Path = {
+	Vector3.new(-80, 0, -40),
+	Vector3.new(-30, 0, -40),
+	Vector3.new(-30, 0, 30),
+	Vector3.new(10, 0, 30),
+	Vector3.new(10, 0, -30),
+	Vector3.new(50, 0, -30),
+	Vector3.new(50, 0, 40),
+	Vector3.new(75, 0, 40),
+}
+
+-- 상점 버튼에 표시되는 순서
+Config.TowerOrder = { "Archer", "Cannon", "Frost", "Sniper" }
+
+-- Levels[1].Cost는 설치 비용, 그 뒤는 업그레이드 비용입니다.
+Config.Towers = {
+	Archer = {
+		Name = "궁수",
+		Description = "빠른 단일 공격",
+		Color = Color3.fromRGB(95, 170, 80),
+		Levels = {
+			{ Cost = 100, Damage = 8, Range = 18, Cooldown = 0.6 },
+			{ Cost = 90, Damage = 14, Range = 20, Cooldown = 0.55 },
+			{ Cost = 200, Damage = 26, Range = 22, Cooldown = 0.45 },
+		},
+	},
+	Cannon = {
+		Name = "대포",
+		Description = "느리지만 범위 공격",
+		Color = Color3.fromRGB(90, 95, 110),
+		Levels = {
+			{ Cost = 250, Damage = 25, Range = 16, Cooldown = 1.8, Splash = 7 },
+			{ Cost = 200, Damage = 45, Range = 17, Cooldown = 1.7, Splash = 8 },
+			{ Cost = 400, Damage = 90, Range = 19, Cooldown = 1.5, Splash = 9 },
+		},
+	},
+	Frost = {
+		Name = "얼음",
+		Description = "주변 적을 느리게",
+		Color = Color3.fromRGB(110, 200, 240),
+		Levels = {
+			{ Cost = 200, Damage = 4, Range = 15, Cooldown = 1, Splash = 5, Slow = 0.6, SlowTime = 1.5 },
+			{ Cost = 150, Damage = 8, Range = 17, Cooldown = 0.9, Splash = 6, Slow = 0.5, SlowTime = 1.8 },
+			{ Cost = 300, Damage = 15, Range = 19, Cooldown = 0.8, Splash = 7, Slow = 0.4, SlowTime = 2 },
+		},
+	},
+	Sniper = {
+		Name = "저격수",
+		Description = "아주 긴 사거리",
+		Color = Color3.fromRGB(170, 90, 160),
+		Levels = {
+			{ Cost = 400, Damage = 80, Range = 38, Cooldown = 2.4 },
+			{ Cost = 350, Damage = 150, Range = 42, Cooldown = 2.2 },
+			{ Cost = 700, Damage = 320, Range = 48, Cooldown = 1.8 },
+		},
+	},
+}
+
+-- LeakDamage: 기지에 도착했을 때 깎이는 기지 체력
+Config.Enemies = {
+	Normal = { Name = "일반", Health = 30, Speed = 10, Reward = 8, LeakDamage = 1, Size = 3, Color = Color3.fromRGB(220, 80, 70) },
+	Fast = { Name = "돌격병", Health = 20, Speed = 18, Reward = 7, LeakDamage = 1, Size = 2.2, Color = Color3.fromRGB(245, 200, 60) },
+	Tank = { Name = "탱커", Health = 150, Speed = 6, Reward = 25, LeakDamage = 3, Size = 4.5, Color = Color3.fromRGB(110, 80, 160) },
+	Boss = { Name = "보스", Health = 1200, Speed = 5, Reward = 200, LeakDamage = 10, Size = 7, Color = Color3.fromRGB(60, 30, 40) },
+}
+
+-- 각 웨이브는 { 적 종류, 마릿수, 나오는 간격(초) } 묶음을 순서대로 내보냅니다.
+Config.Waves = {
+	{ { "Normal", 8, 1.2 } },
+	{ { "Normal", 12, 1 } },
+	{ { "Normal", 8, 0.9 }, { "Fast", 6, 0.8 } },
+	{ { "Fast", 10, 0.7 }, { "Normal", 8, 0.8 } },
+	{ { "Tank", 3, 2.5 }, { "Normal", 10, 0.8 } },
+	{ { "Fast", 14, 0.6 } },
+	{ { "Tank", 5, 2 }, { "Normal", 12, 0.7 } },
+	{ { "Normal", 10, 0.6 }, { "Fast", 12, 0.5 }, { "Tank", 3, 2 } },
+	{ { "Tank", 8, 1.8 } },
+	{ { "Boss", 1, 3 }, { "Normal", 10, 0.8 } },
+	{ { "Fast", 20, 0.45 }, { "Normal", 10, 0.6 } },
+	{ { "Tank", 10, 1.5 }, { "Fast", 10, 0.5 } },
+	{ { "Normal", 25, 0.45 }, { "Fast", 15, 0.4 } },
+	{ { "Tank", 14, 1.3 }, { "Fast", 10, 0.5 } },
+	{ { "Boss", 2, 8 }, { "Tank", 10, 1.5 }, { "Fast", 15, 0.4 } },
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Path</string>
+          <string name="Source"><![CDATA[-- 길 위의 위치 계산. 서버와 클라이언트가 같은 계산을 씁니다.
+local Config = require(script.Parent.Config)
+
+local Path = {}
+
+local segments = {}
+local total = 0
+for i = 1, #Config.Path - 1 do
+	local from, to = Config.Path[i], Config.Path[i + 1]
+	local length = (to - from).Magnitude
+	table.insert(segments, {
+		From = from,
+		To = to,
+		Length = length,
+		Start = total,
+		Direction = (to - from).Unit,
+	})
+	total += length
+end
+
+Path.Segments = segments
+Path.Length = total
+
+-- 시작점에서 distance만큼 이동한 위치와 진행 방향
+function Path.sample(distance: number): (Vector3, Vector3)
+	distance = math.clamp(distance, 0, total)
+	for _, segment in segments do
+		if distance <= segment.Start + segment.Length then
+			return segment.From + segment.Direction * (distance - segment.Start), segment.Direction
+		end
+	end
+	local last = segments[#segments]
+	return last.To, last.Direction
+end
+
+-- 바닥 위의 한 점에서 길 중심선까지의 최단 거리
+function Path.distanceTo(position: Vector3): number
+	local best = math.huge
+	local point = Vector3.new(position.X, 0, position.Z)
+	for _, segment in segments do
+		local along = math.clamp((point - segment.From):Dot(segment.Direction), 0, segment.Length)
+		best = math.min(best, (point - (segment.From + segment.Direction * along)).Magnitude)
+	end
+	return best
+end
+
+return Path
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Placement</string>
+          <string name="Source"><![CDATA[-- 타워를 놓을 수 있는지 검사. 최종 판정은 항상 서버가 합니다.
+local Workspace = game:GetService("Workspace")
+
+local Config = require(script.Parent.Config)
+local Path = require(script.Parent.Path)
+
+local Placement = {}
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+function Placement.check(position: Vector3): (boolean, string?)
+	local half = Config.MapHalfSize
+	-- NaN이 들어와도 거부되도록 "범위 안인가"를 뒤집어 검사합니다.
+	if not (math.abs(position.X) <= half.X and math.abs(position.Z) <= half.Y) then
+		return false, "맵 밖에는 설치할 수 없어요"
+	end
+	if Path.distanceTo(position) < Config.PathWidth / 2 + 2 then
+		return false, "길 위에는 설치할 수 없어요"
+	end
+	local spawnLocation = Workspace.Map:FindFirstChild("SpawnLocation")
+	if spawnLocation and flatDistance(position, spawnLocation.Position) < 9 then
+		return false, "시작 지점에는 설치할 수 없어요"
+	end
+	for _, tower in Workspace.Towers:GetChildren() do
+		if flatDistance(position, tower:GetPivot().Position) < Config.TowerSpacing then
+			return false, "다른 타워와 너무 가까워요"
+		end
+	end
+	return true, nil
+end
+
+return Placement
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">TowerModel</string>
+          <string name="Source"><![CDATA[-- 타워 모양을 만듭니다. 실제 타워와 설치 미리보기가 함께 사용합니다.
+local Config = require(script.Parent.Config)
+
+local TowerModel = {}
+
+local function part(name: string, size: Vector3, position: Vector3, color: Color3, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = CFrame.new(position)
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local BARRELS = {
+	Archer = Vector3.new(0.4, 0.4, 2.2),
+	Cannon = Vector3.new(1.3, 1.3, 3),
+	Frost = Vector3.new(0.8, 0.8, 1.6),
+	Sniper = Vector3.new(0.4, 0.4, 4.5),
+}
+
+function TowerModel.create(typeName: string): Model
+	local color = Config.Towers[typeName].Color
+	local stone = Color3.fromRGB(150, 145, 140)
+
+	local model = Instance.new("Model")
+	model.Name = typeName
+	part("Base", Vector3.new(4, 1, 4), Vector3.new(0, 0.5, 0), stone, model)
+	part("Body", Vector3.new(2.6, 4, 2.6), Vector3.new(0, 3, 0), color, model)
+	part("Top", Vector3.new(3.4, 0.6, 3.4), Vector3.new(0, 5.3, 0), stone, model)
+
+	-- Head는 클라이언트에서 적을 향해 회전합니다. 정면은 -Z입니다.
+	local head = Instance.new("Model")
+	head.Name = "Head"
+	local core = part("Core", Vector3.new(1.8, 1.6, 1.8), Vector3.new(0, 6.4, 0), color, head)
+	local barrel = BARRELS[typeName] or BARRELS.Archer
+	part("Barrel", barrel, Vector3.new(0, 6.4, -0.9 - barrel.Z / 2), Color3.fromRGB(50, 50, 55), head)
+	if typeName == "Frost" then
+		core.Material = Enum.Material.Ice
+	end
+	head.PrimaryPart = core
+	head.Parent = model
+
+	model.WorldPivot = CFrame.new(0, 0, 0)
+	return model
+end
+
+return TowerModel
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="14">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="15">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">Economy</string>
+          <string name="Source"><![CDATA[-- 플레이어 코인. 나갔다 들어와도 같은 게임 안에서는 유지됩니다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Economy = {}
+local cashByUserId: { [number]: number } = {}
+
+local function publish(player: Player)
+	local cash = cashByUserId[player.UserId]
+	player:SetAttribute("Cash", cash)
+	local stats = player:FindFirstChild("leaderstats")
+	if not stats then
+		stats = Instance.new("Folder")
+		stats.Name = "leaderstats"
+		local value = Instance.new("IntValue")
+		value.Name = "코인"
+		value.Parent = stats
+		stats.Parent = player
+	end
+	stats["코인"].Value = cash
+end
+
+function Economy.setup(player: Player)
+	if cashByUserId[player.UserId] == nil then
+		cashByUserId[player.UserId] = Config.StartCash
+	end
+	publish(player)
+end
+
+function Economy.add(player: Player, amount: number)
+	cashByUserId[player.UserId] = (cashByUserId[player.UserId] or Config.StartCash) + amount
+	publish(player)
+end
+
+function Economy.addToAll(amount: number)
+	for _, player in Players:GetPlayers() do
+		Economy.add(player, amount)
+	end
+end
+
+function Economy.trySpend(player: Player, amount: number): boolean
+	if (cashByUserId[player.UserId] or 0) < amount then
+		return false
+	end
+	Economy.add(player, -amount)
+	return true
+end
+
+function Economy.reset()
+	table.clear(cashByUserId)
+	for _, player in Players:GetPlayers() do
+		Economy.setup(player)
+	end
+end
+
+return Economy
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">EnemyService</string>
+          <string name="Source"><![CDATA[-- 적의 이동과 체력. 서버는 "길을 얼마나 왔는지"만 계산하고,
+-- 화면에서 부드럽게 움직이는 일은 클라이언트가 합니다.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Path = require(ReplicatedStorage.Shared.Path)
+
+local EnemyService = {}
+
+-- Main에서 지정하는 콜백
+EnemyService.onKilled = function(_info) end
+EnemyService.onLeaked = function(_info) end
+
+local SYNC_INTERVAL = 0.1
+local enemies = {} -- [enemy] = true
+local count = 0
+
+local function remove(enemy)
+	if enemies[enemy] then
+		enemies[enemy] = nil
+		count -= 1
+		enemy.Part:Destroy()
+	end
+end
+
+function EnemyService.spawn(typeName: string, healthScale: number)
+	local info = Config.Enemies[typeName]
+	local health = math.floor(info.Health * healthScale)
+	local start = Path.sample(0)
+
+	local part = Instance.new("Part")
+	part.Name = typeName
+	part.Anchored = true
+	part.CanCollide = false
+	part.Size = Vector3.one * info.Size
+	part.Color = info.Color
+	part.Material = Enum.Material.SmoothPlastic
+	part.CFrame = CFrame.new(start + Vector3.new(0, info.Size / 2, 0))
+	part:SetAttribute("MaxHealth", health)
+	part:SetAttribute("Health", health)
+	part:SetAttribute("Speed", info.Speed)
+	part:SetAttribute("Distance", 0)
+
+	local enemy = {
+		Part = part,
+		Info = info,
+		Health = health,
+		Distance = 0,
+		Position = start,
+		SlowFactor = 1,
+		SlowUntil = 0,
+		SyncTimer = 0,
+	}
+	enemies[enemy] = true
+	count += 1
+	part.Parent = Workspace.Enemies
+end
+
+function EnemyService.step(dt: number)
+	local now = os.clock()
+	for enemy in table.clone(enemies) do
+		if not enemies[enemy] then
+			continue -- 이번 프레임에 이미 제거됨
+		end
+		if now >= enemy.SlowUntil then
+			enemy.SlowFactor = 1
+		end
+		local speed = enemy.Info.Speed * enemy.SlowFactor
+		enemy.Distance += speed * dt
+		enemy.Position = Path.sample(enemy.Distance)
+
+		if enemy.Distance >= Path.Length then
+			remove(enemy)
+			EnemyService.onLeaked(enemy.Info)
+			continue
+		end
+
+		enemy.SyncTimer += dt
+		if enemy.SyncTimer >= SYNC_INTERVAL then
+			enemy.SyncTimer = 0
+			enemy.Part:SetAttribute("Speed", speed)
+			enemy.Part:SetAttribute("Distance", enemy.Distance)
+		end
+	end
+end
+
+function EnemyService.damage(enemy, amount: number)
+	if not enemies[enemy] then
+		return
+	end
+	enemy.Health -= amount
+	if enemy.Health <= 0 then
+		remove(enemy)
+		EnemyService.onKilled(enemy.Info)
+	else
+		enemy.Part:SetAttribute("Health", enemy.Health)
+	end
+end
+
+function EnemyService.slow(enemy, factor: number, duration: number)
+	enemy.SlowFactor = math.min(enemy.SlowFactor, factor)
+	enemy.SlowUntil = math.max(enemy.SlowUntil, os.clock() + duration)
+end
+
+function EnemyService.inRadius(position: Vector3, radius: number)
+	local found = {}
+	for enemy in enemies do
+		if (enemy.Position - position).Magnitude <= radius then
+			table.insert(found, enemy)
+		end
+	end
+	return found
+end
+
+-- 사거리 안에서 기지에 가장 가까운 적
+function EnemyService.firstInRange(position: Vector3, range: number)
+	local best = nil
+	for _, enemy in EnemyService.inRadius(position, range) do
+		if not best or enemy.Distance > best.Distance then
+			best = enemy
+		end
+	end
+	return best
+end
+
+function EnemyService.count(): number
+	return count
+end
+
+function EnemyService.clear()
+	for enemy in table.clone(enemies) do
+		remove(enemy)
+	end
+end
+
+return EnemyService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="18">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- 게임 진행: 준비 시간 → 웨이브 → 승리/패배 → 다시 시작
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(script.Parent.Economy)
+local EnemyService = require(script.Parent.EnemyService)
+local MapBuilder = require(script.Parent.MapBuilder)
+local TowerService = require(script.Parent.TowerService)
+
+local Remotes = ReplicatedStorage.Remotes
+local State = ReplicatedStorage.GameState
+
+local baseHealth = Config.BaseHealth
+local skipRequested = false
+
+local function setBaseHealth(value: number)
+	baseHealth = math.max(0, value)
+	State:SetAttribute("BaseHealth", baseHealth)
+end
+
+local function isPlaying(): boolean
+	local phase = State:GetAttribute("Phase")
+	return phase == "Countdown" or phase == "Wave"
+end
+
+State:SetAttribute("Phase", "Waiting")
+State:SetAttribute("Wave", 0)
+State:SetAttribute("Timer", 0)
+setBaseHealth(Config.BaseHealth)
+MapBuilder.build()
+
+EnemyService.onKilled = function(info)
+	Economy.addToAll(info.Reward)
+end
+EnemyService.onLeaked = function(info)
+	setBaseHealth(baseHealth - info.LeakDamage)
+end
+
+Players.PlayerAdded:Connect(Economy.setup)
+for _, player in Players:GetPlayers() do
+	Economy.setup(player)
+end
+
+local function whilePlaying(action)
+	return function(...)
+		if not isPlaying() then
+			return false, "지금은 할 수 없어요"
+		end
+		return action(...)
+	end
+end
+Remotes.PlaceTower.OnServerInvoke = whilePlaying(TowerService.place)
+Remotes.UpgradeTower.OnServerInvoke = whilePlaying(TowerService.upgrade)
+Remotes.SellTower.OnServerInvoke = whilePlaying(TowerService.sell)
+Remotes.SkipCountdown.OnServerEvent:Connect(function()
+	if State:GetAttribute("Phase") == "Countdown" then
+		skipRequested = true
+	end
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+	if State:GetAttribute("Phase") == "Wave" then
+		EnemyService.step(dt)
+		TowerService.step(dt)
+	end
+end)
+
+local function countdown(seconds: number)
+	skipRequested = false
+	State:SetAttribute("Phase", "Countdown")
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline and not skipRequested do
+		State:SetAttribute("Timer", math.ceil(deadline - os.clock()))
+		task.wait(0.1)
+	end
+	State:SetAttribute("Timer", 0)
+end
+
+-- 웨이브를 막아내면 true, 기지가 무너지면 false
+local function runWave(wave: number): boolean
+	State:SetAttribute("Phase", "Wave")
+	local extraPlayers = math.max(0, #Players:GetPlayers() - 1)
+	local healthScale = (1 + (wave - 1) * Config.HealthGrowth) * (1 + extraPlayers * Config.HealthPerExtraPlayer)
+
+	for _, group in Config.Waves[wave] do
+		local typeName, amount, interval = group[1], group[2], group[3]
+		for _ = 1, amount do
+			if baseHealth <= 0 then
+				return false
+			end
+			EnemyService.spawn(typeName, healthScale)
+			task.wait(interval)
+		end
+	end
+	while EnemyService.count() > 0 and baseHealth > 0 do
+		task.wait(0.1)
+	end
+	return baseHealth > 0
+end
+
+local function runGame(): boolean
+	EnemyService.clear()
+	TowerService.clear()
+	Economy.reset()
+	setBaseHealth(Config.BaseHealth)
+
+	for wave = 1, #Config.Waves do
+		State:SetAttribute("Wave", wave)
+		countdown(if wave == 1 then Config.FirstCountdown else Config.Countdown)
+		if not runWave(wave) then
+			return false
+		end
+		Economy.addToAll(Config.WaveBonusBase + Config.WaveBonusPerWave * wave)
+	end
+	return true
+end
+
+while true do
+	while #Players:GetPlayers() == 0 do
+		task.wait(0.5)
+	end
+	local won = runGame()
+	State:SetAttribute("Phase", if won then "Victory" else "Defeat")
+	EnemyService.clear()
+	task.wait(Config.RestartDelay)
+end
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">MapBuilder</string>
+          <string name="Source"><![CDATA[-- Config.Path를 따라 길, 적 출구, 기지, 나무를 만듭니다.
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Path = require(ReplicatedStorage.Shared.Path)
+
+local MapBuilder = {}
+
+local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material, parent: Instance)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material
+	p.Parent = parent
+	return p
+end
+
+function MapBuilder.build()
+	local folder = Instance.new("Folder")
+	folder.Name = "Generated"
+
+	local dirt = Color3.fromRGB(190, 155, 105)
+	local width = Config.PathWidth
+	for i, segment in Path.Segments do
+		local middle = (segment.From + segment.To) / 2
+		-- 겹치는 모서리가 깜빡이지 않도록 구간마다 높이를 아주 조금 다르게 둡니다.
+		local y = 0.05 + i * 0.01
+		part(
+			"Road",
+			Vector3.new(width, 0.2, segment.Length + width),
+			CFrame.lookAt(middle + Vector3.new(0, y, 0), middle + Vector3.new(0, y, 0) + segment.Direction),
+			dirt,
+			Enum.Material.Sand,
+			folder
+		)
+	end
+
+	local start = Config.Path[1]
+	local portal = part("Portal", Vector3.new(1, 12, 10), CFrame.new(start + Vector3.new(-3, 6, 0)), Color3.fromRGB(150, 60, 220), Enum.Material.Neon, folder)
+	portal.Transparency = 0.3
+
+	local finish = Config.Path[#Config.Path]
+	local wall = Color3.fromRGB(200, 200, 210)
+	part("Base", Vector3.new(10, 10, 12), CFrame.new(finish + Vector3.new(5, 5, 0)), wall, Enum.Material.Brick, folder)
+	for _, z in { -6, 6 } do
+		part("BaseTower", Vector3.new(4, 15, 4), CFrame.new(finish + Vector3.new(1, 7.5, z)), wall, Enum.Material.Brick, folder)
+		part("BaseRoof", Vector3.new(5, 2, 5), CFrame.new(finish + Vector3.new(1, 16, z)), Color3.fromRGB(60, 110, 200), Enum.Material.SmoothPlastic, folder)
+	end
+
+	-- 나무는 타워 자리를 막지 않도록 맵 가장자리에만 둡니다.
+	local random = Random.new(7)
+	for x = -84, 84, 12 do
+		for _, z in { -63, 63 } do
+			local position = Vector3.new(x + random:NextNumber(-3, 3), 0, z)
+			local height = random:NextNumber(4, 7)
+			part("Trunk", Vector3.new(1, height, 1), CFrame.new(position + Vector3.new(0, height / 2, 0)), Color3.fromRGB(110, 75, 45), Enum.Material.Wood, folder)
+			local leaves = part("Leaves", Vector3.one * random:NextNumber(5, 7), CFrame.new(position + Vector3.new(0, height + 1.5, 0)), Color3.fromRGB(60, 130, 60), Enum.Material.Grass, folder)
+			leaves.Shape = Enum.PartType.Ball
+		end
+	end
+
+	folder.Parent = Workspace.Map
+end
+
+return MapBuilder
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">TowerService</string>
+          <string name="Source"><![CDATA[-- 타워 설치, 업그레이드, 판매, 공격. 클라이언트가 보낸 값은 모두 다시 검사합니다.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Placement = require(ReplicatedStorage.Shared.Placement)
+local TowerModel = require(ReplicatedStorage.Shared.TowerModel)
+local Economy = require(script.Parent.Economy)
+local EnemyService = require(script.Parent.EnemyService)
+
+local TowerShot = ReplicatedStorage.Remotes.TowerShot
+
+local TowerService = {}
+local towers = {} -- [Model] = tower
+
+local function ownedCount(userId: number): number
+	local total = 0
+	for _, tower in towers do
+		if tower.OwnerId == userId then
+			total += 1
+		end
+	end
+	return total
+end
+
+local function findOwned(player: Player, model: any)
+	local tower = if typeof(model) == "Instance" then towers[model] else nil
+	if not tower then
+		return nil, "타워를 찾을 수 없어요"
+	end
+	if tower.OwnerId ~= player.UserId then
+		return nil, "다른 플레이어의 타워예요"
+	end
+	return tower, nil
+end
+
+function TowerService.place(player: Player, typeName: any, position: any): (boolean, string?)
+	local info = if type(typeName) == "string" then Config.Towers[typeName] else nil
+	if not info or typeof(position) ~= "Vector3" then
+		return false, "잘못된 요청이에요"
+	end
+	local allowed, reason = Placement.check(position)
+	if not allowed then
+		return false, reason
+	end
+	if ownedCount(player.UserId) >= Config.MaxTowersPerPlayer then
+		return false, "타워는 최대 " .. Config.MaxTowersPerPlayer .. "개까지예요"
+	end
+	local cost = info.Levels[1].Cost
+	if not Economy.trySpend(player, cost) then
+		return false, "코인이 부족해요"
+	end
+
+	local ground = Vector3.new(position.X, 0, position.Z)
+	local model = TowerModel.create(typeName)
+	model:SetAttribute("Type", typeName)
+	model:SetAttribute("Level", 1)
+	model:SetAttribute("OwnerId", player.UserId)
+	model:SetAttribute("SellValue", math.floor(cost * Config.SellRate))
+	model:PivotTo(CFrame.new(ground))
+
+	towers[model] = {
+		Model = model,
+		Info = info,
+		Level = 1,
+		OwnerId = player.UserId,
+		Spent = cost,
+		Position = ground,
+		Reload = 0,
+	}
+	model.Parent = Workspace.Towers
+	return true, nil
+end
+
+function TowerService.upgrade(player: Player, model: any): (boolean, string?)
+	local tower, reason = findOwned(player, model)
+	if not tower then
+		return false, reason
+	end
+	local nextLevel = tower.Info.Levels[tower.Level + 1]
+	if not nextLevel then
+		return false, "이미 최고 레벨이에요"
+	end
+	if not Economy.trySpend(player, nextLevel.Cost) then
+		return false, "코인이 부족해요"
+	end
+	tower.Level += 1
+	tower.Spent += nextLevel.Cost
+	tower.Model:ScaleTo(1 + 0.12 * (tower.Level - 1))
+	tower.Model:SetAttribute("SellValue", math.floor(tower.Spent * Config.SellRate))
+	tower.Model:SetAttribute("Level", tower.Level)
+	return true, nil
+end
+
+function TowerService.sell(player: Player, model: any): (boolean, string?)
+	local tower, reason = findOwned(player, model)
+	if not tower then
+		return false, reason
+	end
+	towers[tower.Model] = nil
+	tower.Model:Destroy()
+	Economy.add(player, math.floor(tower.Spent * Config.SellRate))
+	return true, nil
+end
+
+local function shoot(tower, stats, target)
+	local hitPosition = target.Position
+	TowerShot:FireAllClients(tower.Model, hitPosition + Vector3.new(0, target.Info.Size / 2, 0), stats.Splash)
+
+	local targets = if stats.Splash then EnemyService.inRadius(hitPosition, stats.Splash) else { target }
+	for _, enemy in targets do
+		if stats.Slow then
+			EnemyService.slow(enemy, stats.Slow, stats.SlowTime)
+		end
+		EnemyService.damage(enemy, stats.Damage)
+	end
+end
+
+function TowerService.step(dt: number)
+	for _, tower in towers do
+		tower.Reload = math.max(0, tower.Reload - dt)
+		if tower.Reload == 0 then
+			local stats = tower.Info.Levels[tower.Level]
+			local target = EnemyService.firstInRange(tower.Position, stats.Range)
+			if target then
+				tower.Reload = stats.Cooldown
+				shoot(tower, stats, target)
+			end
+		end
+	end
+end
+
+function TowerService.clear()
+	for model in towers do
+		model:Destroy()
+	end
+	table.clear(towers)
+end
+
+return TowerService
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="21">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CharacterWalkSpeed">26</float>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="22">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="23">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="ModuleScript" referent="24">
+          <Properties>
+            <string name="Name">EnemyRenderer</string>
+            <string name="Source"><![CDATA[-- 서버가 0.1초마다 알려 주는 이동 거리를 이용해 적을 매 프레임 부드럽게 움직입니다.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Path = require(ReplicatedStorage.Shared.Path)
+
+local EnemyRenderer = {}
+local views = {} -- [Part] = { Estimated, Shown }
+
+local function addHealthBar(part: BasePart)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "HealthBar"
+	gui.Size = UDim2.fromScale(math.max(3, part.Size.X), 0.5)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y / 2 + 1, 0)
+	gui.AlwaysOnTop = true
+
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.fromRGB(40, 20, 20)
+	back.BorderSizePixel = 0
+	back.Parent = gui
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(90, 220, 90)
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	gui.Parent = part
+
+	part:GetAttributeChangedSignal("Health"):Connect(function()
+		local ratio = (part:GetAttribute("Health") or 0) / (part:GetAttribute("MaxHealth") or 1)
+		fill.Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1)
+	end)
+end
+
+local function track(part: Instance)
+	if not part:IsA("BasePart") then
+		return
+	end
+	local distance = part:GetAttribute("Distance") or 0
+	local view = { Estimated = distance, Shown = distance }
+	views[part] = view
+	part:GetAttributeChangedSignal("Distance"):Connect(function()
+		view.Estimated = part:GetAttribute("Distance") or view.Estimated
+	end)
+	addHealthBar(part)
+end
+
+function EnemyRenderer.start()
+	local folder = Workspace:WaitForChild("Enemies")
+	folder.ChildAdded:Connect(track)
+	folder.ChildRemoved:Connect(function(part)
+		views[part] = nil
+	end)
+	for _, part in folder:GetChildren() do
+		track(part)
+	end
+
+	RunService.RenderStepped:Connect(function(dt)
+		for part, view in views do
+			local move = (part:GetAttribute("Speed") or 0) * dt
+			view.Estimated += move
+			view.Shown += move
+			view.Shown += (view.Estimated - view.Shown) * math.min(1, dt * 10)
+			local position, direction = Path.sample(view.Shown)
+			position += Vector3.new(0, part.Size.Y / 2 + 0.2, 0)
+			part.CFrame = CFrame.lookAt(position, position + direction)
+		end
+	end)
+end
+
+return EnemyRenderer
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="25">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[-- 화면 UI. 버튼이 눌렸을 때 할 일은 Main이 콜백으로 넣어 줍니다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local player = Players.LocalPlayer
+local State = ReplicatedStorage:WaitForChild("GameState")
+
+local Hud = {}
+Hud.onTowerButton = function(_typeName: string) end
+Hud.onSkip = function() end
+Hud.onUpgrade = function() end
+Hud.onSell = function() end
+Hud.onConfirmPlace = function() end
+
+local PANEL = Color3.fromRGB(30, 34, 46)
+local WHITE = Color3.fromRGB(245, 245, 250)
+local GOLD = Color3.fromRGB(255, 210, 80)
+local GREEN = Color3.fromRGB(70, 170, 90)
+local RED = Color3.fromRGB(200, 75, 70)
+
+local function create(className: string, properties, parent: Instance?)
+	local object = Instance.new(className)
+	for key, value in properties do
+		object[key] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+local function panel(properties, parent)
+	local frame = create("Frame", properties, parent)
+	frame.BackgroundColor3 = PANEL
+	frame.BackgroundTransparency = 0.15
+	create("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
+	return frame
+end
+
+local function label(properties, parent)
+	local text = create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = WHITE,
+		TextSize = 18,
+	}, parent)
+	for key, value in properties do
+		text[key] = value
+	end
+	return text
+end
+
+local function button(properties, parent)
+	local object = create("TextButton", {
+		Font = Enum.Font.GothamBold,
+		TextColor3 = WHITE,
+		TextSize = 18,
+		BackgroundColor3 = GREEN,
+	}, parent)
+	for key, value in properties do
+		object[key] = value
+	end
+	create("UICorner", { CornerRadius = UDim.new(0, 8) }, object)
+	return object
+end
+
+local gui = create("ScreenGui", { Name = "TowerDefenseHud", ResetOnSpawn = false }, nil)
+local scale = create("UIScale", {}, gui)
+
+-- 위: 웨이브, 기지 체력, 코인
+local top = panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(460, 68) }, gui)
+local waveLabel = label({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
+local healthLabel = label({ Position = UDim2.new(1 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
+local cashLabel = label({ Position = UDim2.new(2 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28), TextColor3 = GOLD }, top)
+local statusLabel = label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 24), TextSize = 15 }, top)
+local skipButton = button({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 84),
+	Size = UDim2.fromOffset(150, 36),
+	Text = "바로 시작",
+	Visible = false,
+}, gui)
+skipButton.Activated:Connect(function()
+	Hud.onSkip()
+end)
+
+-- 가운데: 승리/패배
+local resultLabel = label({
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.4),
+	Size = UDim2.fromOffset(600, 90),
+	TextSize = 60,
+	TextStrokeTransparency = 0.3,
+	Visible = false,
+}, gui)
+
+-- 아래: 타워 상점
+local shop = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -12),
+	Size = UDim2.fromOffset(#Config.TowerOrder * 130, 92),
+	BackgroundTransparency = 1,
+}, gui)
+create("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 8),
+}, shop)
+
+local shopButtons = {}
+for index, typeName in Config.TowerOrder do
+	local info = Config.Towers[typeName]
+	local card = button({
+		LayoutOrder = index,
+		Size = UDim2.fromOffset(122, 92),
+		BackgroundColor3 = PANEL,
+		Text = "",
+	}, shop)
+	local stroke = create("UIStroke", {
+		Color = info.Color,
+		Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, card)
+	label({ Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Text = `[{index}] {info.Name}` }, card)
+	label({ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 20), Text = info.Description, TextSize = 12, Font = Enum.Font.Gotham }, card)
+	local price = label({ Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 24), Text = `{info.Levels[1].Cost} 코인`, TextColor3 = GOLD, TextSize = 16 }, card)
+	card.Activated:Connect(function()
+		Hud.onTowerButton(typeName)
+	end)
+	shopButtons[typeName] = { Stroke = stroke, Price = price, Cost = info.Levels[1].Cost }
+end
+
+-- 상점 위: 안내 문구와 터치용 설치 버튼
+local hintLabel = label({
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -112),
+	Size = UDim2.fromOffset(600, 24),
+	TextSize = 16,
+	TextStrokeTransparency = 0.4,
+	Text = "",
+}, gui)
+local confirmButton = button({
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -142),
+	Size = UDim2.fromOffset(140, 44),
+	Text = "여기에 설치",
+	Visible = false,
+}, gui)
+confirmButton.Activated:Connect(function()
+	Hud.onConfirmPlace()
+end)
+
+-- 왼쪽: 선택한 타워 정보
+local info = panel({
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.5, 0),
+	Size = UDim2.fromOffset(230, 222),
+	Visible = false,
+}, gui)
+local infoTitle = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 26), TextSize = 20 }, info)
+local infoStats = label({
+	Position = UDim2.fromOffset(14, 42),
+	Size = UDim2.new(1, -28, 0, 72),
+	TextSize = 14,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+}, info)
+local upgradeButton = button({ Position = UDim2.fromOffset(12, 122), Size = UDim2.new(1, -24, 0, 40), TextSize = 16 }, info)
+local sellButton = button({ Position = UDim2.fromOffset(12, 170), Size = UDim2.new(1, -24, 0, 40), TextSize = 16, BackgroundColor3 = RED }, info)
+upgradeButton.Activated:Connect(function()
+	Hud.onUpgrade()
+end)
+sellButton.Activated:Connect(function()
+	Hud.onSell()
+end)
+
+-- 알림
+local toast = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 128),
+	Size = UDim2.fromOffset(500, 30),
+	TextColor3 = Color3.fromRGB(255, 140, 120),
+	TextStrokeTransparency = 0.3,
+	Visible = false,
+}, gui)
+local toastId = 0
+
+function Hud.notify(message: string)
+	toastId += 1
+	local id = toastId
+	toast.Text = message
+	toast.Visible = true
+	task.delay(2, function()
+		if toastId == id then
+			toast.Visible = false
+		end
+	end)
+end
+
+function Hud.setPlacing(typeName: string?, touch: boolean)
+	for name, entry in shopButtons do
+		entry.Stroke.Thickness = if name == typeName then 5 else 2
+	end
+	confirmButton.Visible = typeName ~= nil and touch
+	if not typeName then
+		hintLabel.Text = ""
+	elseif touch then
+		hintLabel.Text = "바닥을 눌러 위치를 정하세요 (상점 버튼을 다시 누르면 취소)"
+	else
+		hintLabel.Text = "클릭: 설치   Q: 취소"
+	end
+end
+
+function Hud.showTower(tower: Model?)
+	info.Visible = tower ~= nil
+	if not tower then
+		return
+	end
+	local config = Config.Towers[tower:GetAttribute("Type")]
+	local level = tower:GetAttribute("Level")
+	local now, after = config.Levels[level], config.Levels[level + 1]
+
+	local function line(name: string, key: string): string
+		return if after then `{name}: {now[key]} → {after[key]}` else `{name}: {now[key]}`
+	end
+	infoTitle.Text = `{config.Name} Lv.{level}`
+	infoStats.Text = table.concat({
+		line("공격력", "Damage"),
+		line("사거리", "Range"),
+		line("공격 간격(초)", "Cooldown"),
+	}, "\n")
+
+	local mine = tower:GetAttribute("OwnerId") == player.UserId
+	upgradeButton.Visible = mine
+	sellButton.Visible = mine
+	upgradeButton.Text = if after then `업그레이드 ({after.Cost})` else "최고 레벨"
+	upgradeButton.BackgroundColor3 = if after then GREEN else Color3.fromRGB(90, 90, 100)
+	sellButton.Text = `판매 (+{tower:GetAttribute("SellValue")})`
+end
+
+local function refreshState()
+	local phase = State:GetAttribute("Phase")
+	waveLabel.Text = `웨이브 {State:GetAttribute("Wave") or 0}/{#Config.Waves}`
+	healthLabel.Text = `기지 {State:GetAttribute("BaseHealth") or 0}/{Config.BaseHealth}`
+	skipButton.Visible = phase == "Countdown"
+	resultLabel.Visible = phase == "Victory" or phase == "Defeat"
+
+	if phase == "Countdown" then
+		statusLabel.Text = `다음 웨이브까지 {State:GetAttribute("Timer") or 0}초`
+	elseif phase == "Wave" then
+		statusLabel.Text = "적이 몰려옵니다!"
+	elseif phase == "Victory" then
+		statusLabel.Text = "잠시 후 새 게임이 시작됩니다"
+		resultLabel.Text = "승리!"
+		resultLabel.TextColor3 = GOLD
+	elseif phase == "Defeat" then
+		statusLabel.Text = "잠시 후 새 게임이 시작됩니다"
+		resultLabel.Text = "기지가 무너졌습니다"
+		resultLabel.TextColor3 = RED
+	else
+		statusLabel.Text = "준비 중..."
+	end
+end
+
+local function refreshCash()
+	local cash = player:GetAttribute("Cash") or 0
+	cashLabel.Text = `{cash} 코인`
+	for _, entry in shopButtons do
+		entry.Price.TextColor3 = if cash >= entry.Cost then GOLD else RED
+	end
+end
+
+local function refreshScale()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		scale.Scale = math.clamp(camera.ViewportSize.Y / 720, 0.55, 1.4)
+	end
+end
+
+function Hud.start()
+	State.AttributeChanged:Connect(refreshState)
+	player:GetAttributeChangedSignal("Cash"):Connect(refreshCash)
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale)
+	refreshState()
+	refreshCash()
+	refreshScale()
+	gui.Parent = player:WaitForChild("PlayerGui")
+end
+
+return Hud
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="26">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[-- 입력 처리: 타워 설치 미리보기, 선택, 업그레이드, 판매
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Placement = require(Shared:WaitForChild("Placement"))
+local TowerModel = require(Shared:WaitForChild("TowerModel"))
+local EnemyRenderer = require(script.Parent:WaitForChild("EnemyRenderer"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local ShotEffects = require(script.Parent:WaitForChild("ShotEffects"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local map = Workspace:WaitForChild("Map")
+local towersFolder = Workspace:WaitForChild("Towers")
+
+local OK_COLOR = Color3.fromRGB(90, 220, 110)
+local BAD_COLOR = Color3.fromRGB(230, 80, 70)
+local RANGE_COLOR = Color3.fromRGB(120, 190, 255)
+
+local placing: string? = nil -- 설치 중인 타워 종류
+local usingTouch = false
+local ghost: Model? = nil
+local ghostPosition: Vector3? = nil
+local selected: Model? = nil
+local selectedConnections: { RBXScriptConnection } = {}
+local busy = false -- 서버 응답을 기다리는 동안 중복 요청을 막습니다
+
+-- 사거리 원과 선택 테두리는 하나씩만 만들어 재사용합니다.
+local rangeDisc = Instance.new("Part")
+rangeDisc.Name = "RangeDisc"
+rangeDisc.Shape = Enum.PartType.Cylinder
+rangeDisc.Anchored = true
+rangeDisc.CanCollide = false
+rangeDisc.CanQuery = false
+rangeDisc.CanTouch = false
+rangeDisc.CastShadow = false
+rangeDisc.Material = Enum.Material.Neon
+rangeDisc.Transparency = 0.75
+
+local highlight = Instance.new("Highlight")
+highlight.FillTransparency = 1
+highlight.Enabled = false
+highlight.Parent = script
+
+local function showRange(position: Vector3, range: number, color: Color3)
+	rangeDisc.Size = Vector3.new(0.1, range * 2, range * 2)
+	-- 원기둥은 X축 방향으로 서 있으므로 눕혀서 바닥에 깝니다.
+	rangeDisc.CFrame = CFrame.new(position + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	rangeDisc.Color = color
+	rangeDisc.Parent = Workspace
+end
+
+local function raycast(ray: Ray, targets: { Instance }): RaycastResult?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = targets
+	return Workspace:Raycast(ray.Origin, ray.Direction * 1000, params)
+end
+
+local function mouseRay(): Ray
+	local position = UserInputService:GetMouseLocation()
+	return Workspace.CurrentCamera:ViewportPointToRay(position.X, position.Y)
+end
+
+local function selectTower(tower: Model?)
+	for _, connection in selectedConnections do
+		connection:Disconnect()
+	end
+	table.clear(selectedConnections)
+	selected = tower
+	highlight.Adornee = tower
+	highlight.Enabled = tower ~= nil
+	Hud.showTower(tower)
+	if not tower then
+		rangeDisc.Parent = nil
+		return
+	end
+
+	local function refresh()
+		local info = Config.Towers[tower:GetAttribute("Type")]
+		showRange(tower:GetPivot().Position, info.Levels[tower:GetAttribute("Level")].Range, RANGE_COLOR)
+		Hud.showTower(tower)
+	end
+	refresh()
+	table.insert(selectedConnections, tower:GetAttributeChangedSignal("Level"):Connect(refresh))
+	table.insert(selectedConnections, tower.AncestryChanged:Connect(function()
+		if not tower:IsDescendantOf(Workspace) and selected == tower then
+			selectTower(nil)
+		end
+	end))
+end
+
+local function stopPlacing()
+	placing = nil
+	ghostPosition = nil
+	if ghost then
+		ghost:Destroy()
+		ghost = nil
+	end
+	rangeDisc.Parent = nil
+	Hud.setPlacing(nil, false)
+end
+
+local function startPlacing(typeName: string)
+	local same = placing == typeName
+	stopPlacing()
+	if same then
+		return -- 같은 버튼을 다시 누르면 취소
+	end
+	selectTower(nil)
+	placing = typeName
+	usingTouch = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+
+	local model = TowerModel.create(typeName)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Transparency = 0.5
+		end
+	end
+	ghost = model
+	Hud.setPlacing(typeName, usingTouch)
+end
+
+local function moveGhost(ray: Ray)
+	local hit = raycast(ray, { map:WaitForChild("Ground") })
+	if hit then
+		ghostPosition = Vector3.new(hit.Position.X, 0, hit.Position.Z)
+	end
+end
+
+-- 서버에 요청하고, 거절되면 이유를 화면에 보여 줍니다.
+local function request(remote: RemoteFunction, ...): boolean
+	if busy then
+		return false
+	end
+	busy = true
+	local sent, success, message = pcall(remote.InvokeServer, remote, ...)
+	busy = false
+	if not sent then
+		Hud.notify("서버와 통신하지 못했어요")
+		return false
+	end
+	if not success and message then
+		Hud.notify(message)
+	end
+	return success == true
+end
+
+local function tryPlace()
+	local typeName, position = placing, ghostPosition
+	if not typeName then
+		return
+	end
+	if not position then
+		Hud.notify("먼저 바닥을 눌러 위치를 정하세요")
+		return
+	end
+	local allowed, reason = Placement.check(position)
+	if not allowed then
+		Hud.notify(reason :: string)
+		return
+	end
+	if request(Remotes:WaitForChild("PlaceTower"), typeName, position) and placing == typeName then
+		stopPlacing()
+	end
+end
+
+local function selectFromRay(ray: Ray)
+	local hit = raycast(ray, { towersFolder, map })
+	local node: Instance? = hit and hit.Instance
+	while node and node.Parent ~= towersFolder do
+		node = node.Parent
+	end
+	selectTower(node :: Model?)
+end
+
+Hud.onTowerButton = startPlacing
+Hud.onConfirmPlace = tryPlace
+Hud.onSkip = function()
+	Remotes:WaitForChild("SkipCountdown"):FireServer()
+end
+Hud.onUpgrade = function()
+	if selected then
+		request(Remotes:WaitForChild("UpgradeTower"), selected)
+	end
+end
+Hud.onSell = function()
+	if selected then
+		request(Remotes:WaitForChild("SellTower"), selected)
+	end
+end
+
+local NUMBER_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if placing then
+			moveGhost(mouseRay())
+			tryPlace()
+		else
+			selectFromRay(mouseRay())
+		end
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		if placing then
+			stopPlacing()
+		else
+			selectTower(nil)
+		end
+	else
+		local index = table.find(NUMBER_KEYS, input.KeyCode)
+		if index and Config.TowerOrder[index] then
+			startPlacing(Config.TowerOrder[index])
+		end
+	end
+end)
+
+UserInputService.TouchTap:Connect(function(positions, processed)
+	if processed or not positions[1] then
+		return
+	end
+	local ray = Workspace.CurrentCamera:ScreenPointToRay(positions[1].X, positions[1].Y)
+	if placing then
+		moveGhost(ray)
+	else
+		selectFromRay(ray)
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	if not placing or not ghost then
+		return
+	end
+	if not usingTouch then
+		moveGhost(mouseRay())
+	end
+	if not ghostPosition then
+		return
+	end
+	ghost.Parent = Workspace
+	ghost:PivotTo(CFrame.new(ghostPosition))
+	local color = if Placement.check(ghostPosition) then OK_COLOR else BAD_COLOR
+	for _, part in ghost:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Color = color
+		end
+	end
+	showRange(ghostPosition, Config.Towers[placing].Levels[1].Range, color)
+end)
+
+-- 새 게임이 시작되거나 게임이 끝나면 설치 중이던 것을 정리합니다.
+local State = ReplicatedStorage:WaitForChild("GameState")
+State:GetAttributeChangedSignal("Phase"):Connect(function()
+	local phase = State:GetAttribute("Phase")
+	if phase == "Victory" or phase == "Defeat" then
+		stopPlacing()
+		selectTower(nil)
+	end
+end)
+
+EnemyRenderer.start()
+ShotEffects.start()
+Hud.start()
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="27">
+          <Properties>
+            <string name="Name">ShotEffects</string>
+            <string name="Source"><![CDATA[-- 타워가 쏠 때의 회전, 광선, 폭발 효과
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local ShotEffects = {}
+
+local function effectPart(color: Color3): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	return p
+end
+
+local function fadeOut(p: Part, duration: number, goal)
+	p.Parent = Workspace
+	goal.Transparency = 1
+	TweenService:Create(p, TweenInfo.new(duration), goal):Play()
+	Debris:AddItem(p, duration)
+end
+
+local function onShot(tower: Model?, target: Vector3, splash: number?)
+	-- 이미 팔렸거나 아직 도착하지 않은 타워는 nil로 올 수 있습니다.
+	if not tower or not tower.Parent then
+		return
+	end
+	local head = tower:FindFirstChild("Head")
+	local info = Config.Towers[tower:GetAttribute("Type")]
+	if not head or not info then
+		return
+	end
+
+	local origin = head:GetPivot().Position
+	local flat = Vector3.new(target.X, origin.Y, target.Z)
+	if (flat - origin).Magnitude > 0.1 then
+		head:PivotTo(CFrame.lookAt(origin, flat))
+	end
+
+	local offset = target - origin
+	if offset.Magnitude > 0.1 then
+		local beam = effectPart(info.Color)
+		beam.Size = Vector3.new(0.25, 0.25, offset.Magnitude)
+		beam.CFrame = CFrame.lookAt(origin + offset / 2, target)
+		fadeOut(beam, 0.15, {})
+	end
+	if splash then
+		local blast = effectPart(info.Color)
+		blast.Shape = Enum.PartType.Ball
+		blast.Size = Vector3.one
+		blast.Transparency = 0.4
+		blast.Position = target
+		fadeOut(blast, 0.3, { Size = Vector3.one * splash * 2 })
+	end
+end
+
+function ShotEffects.start()
+	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TowerShot").OnClientEvent:Connect(onShot)
+end
+
+return ShotEffects
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="28">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+    <Item class="Folder" referent="29">
+      <Properties>
+        <string name="Name">Enemies</string>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="30">
+      <Properties>
+        <string name="Name">Map</string>
+      </Properties>
+      <Item class="Part" referent="31">
+        <Properties>
+          <string name="Name">Ground</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>0</X>
+            <Y>-2</Y>
+            <Z>0</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <Color3uint8 name="Color3uint8">7056732</Color3uint8>
+          <token name="Material">1280</token>
+          <Vector3 name="size">
+            <X>180</X>
+            <Y>4</Y>
+            <Z>130</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="SpawnLocation" referent="32">
+        <Properties>
+          <string name="Name">SpawnLocation</string>
+          <bool name="Anchored">true</bool>
+          <CoordinateFrame name="CFrame">
+            <X>-70</X>
+            <Y>0</Y>
+            <Z>20</Z>
+            <R00>1</R00>
+            <R01>0</R01>
+            <R02>0</R02>
+            <R10>0</R10>
+            <R11>1</R11>
+            <R12>0</R12>
+            <R20>0</R20>
+            <R21>0</R21>
+            <R22>1</R22>
+          </CoordinateFrame>
+          <Color3uint8 name="Color3uint8">14277094</Color3uint8>
+          <bool name="Neutral">true</bool>
+          <Vector3 name="size">
+            <X>10</X>
+            <Y>1</Y>
+            <Z>10</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="33">
+      <Properties>
+        <string name="Name">Towers</string>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>
