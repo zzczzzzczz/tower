@@ -37,7 +37,6 @@ end
 Remotes.PlaceTower.OnServerInvoke = whilePlaying(TowerService.place)
 Remotes.UpgradeTower.OnServerInvoke = whilePlaying(TowerService.upgrade)
 Remotes.SellTower.OnServerInvoke = whilePlaying(TowerService.sell)
-Remotes.SkipCountdown.OnServerEvent:Connect(MatchService.skipCountdown)
 
 Remotes.CreateRoom.OnServerInvoke = RoomService.create
 Remotes.JoinRoom.OnServerInvoke = RoomService.join
