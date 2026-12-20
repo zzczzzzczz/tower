@@ -16,6 +16,7 @@ local MatchService = {}
 local busy = false
 local baseHealth = 0
 local rewardRemainder = 0
+local matchId = 0
 
 local function participants(): { Player }
 	local list = {}
@@ -59,9 +60,7 @@ local function countdown(seconds: number)
 	State:SetAttribute("Timer", 0)
 end
 
--- 웨이브를 막아내면 true
-local function runWave(wave: number): boolean
-	State:SetAttribute("Phase", "Wave")
+local function spawnWave(wave: number, id: number)
 	local extraPlayers = math.max(0, #participants() - 1)
 	local healthScale = (1 + (wave - 1) * Config.HealthGrowth) * (1 + extraPlayers * Config.HealthPerExtraPlayer)
 
@@ -69,27 +68,58 @@ local function runWave(wave: number): boolean
 		local typeName, amount, interval = group[1], group[2], group[3]
 		for _ = 1, amount do
 			if isOver() then
-				return false
+				return
+			end
+			if id ~= matchId then
+				return
 			end
 			EnemyService.spawn(typeName, healthScale)
 			task.wait(interval)
 		end
 	end
-	while EnemyService.count() > 0 and not isOver() do
-		task.wait(0.1)
-	end
-	return not isOver()
 end
 
 local function runWaves(): boolean
+	State:SetAttribute("Wave", 1)
+	countdown(Config.FirstCountdown)
+	if isOver() then
+		return false
+	end
+	State:SetAttribute("Phase", "Wave")
+	local pendingSpawns = 0
+	local id = matchId
 	for wave = 1, #Config.Waves do
 		State:SetAttribute("Wave", wave)
-		countdown(if wave == 1 then Config.FirstCountdown else Config.Countdown)
-		if not runWave(wave) then
+		State:SetAttribute("WaveSoon", false)
+		pendingSpawns += 1
+		task.spawn(function()
+			spawnWave(wave, id)
+			pendingSpawns -= 1
+		end)
+		if wave < #Config.Waves then
+			local deadline = os.clock() + Config.WaveDuration
+			while os.clock() < deadline and not isOver() do
+				if deadline - os.clock() <= Config.WaveWarning then
+					State:SetAttribute("WaveSoon", true)
+				end
+				task.wait(0.1)
+			end
+			State:SetAttribute("WaveSoon", false)
+			if not isOver() then
+				rewardAll(Config.WaveBonusBase + Config.WaveBonusPerWave * wave)
+			end
+		end
+		if isOver() then
 			return false
 		end
-		rewardAll(Config.WaveBonusBase + Config.WaveBonusPerWave * wave)
 	end
+	while (pendingSpawns > 0 or EnemyService.count() > 0) and not isOver() do
+		task.wait(0.1)
+	end
+	if isOver() then
+		return false
+	end
+	rewardAll(Config.WaveBonusBase + Config.WaveBonusPerWave * #Config.Waves)
 	return true
 end
 
@@ -105,6 +135,8 @@ end
 -- 판이 끝나고 모두 메뉴로 돌아갈 때까지 기다립니다.
 function MatchService.run(players: { Player })
 	busy = true
+	matchId += 1
+	State:SetAttribute("WaveSoon", false)
 	rewardRemainder = 0
 	State:SetAttribute("Wave", 0)
 	State:SetAttribute("Phase", "Countdown")
@@ -116,6 +148,8 @@ function MatchService.run(players: { Player })
 	end
 
 	local won = runWaves()
+	matchId += 1
+	State:SetAttribute("WaveSoon", false)
 	State:SetAttribute("Phase", if won then "Victory" else "Defeat")
 	EnemyService.clear()
 	if #participants() > 0 then
