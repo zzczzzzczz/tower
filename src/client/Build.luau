@@ -243,9 +243,6 @@ end
 function Build.start()
 	Hud.onTowerButton = startPlacing
 	Hud.onConfirmPlace = tryPlace
-	Hud.onSkip = function()
-		Remotes:WaitForChild("SkipCountdown"):FireServer()
-	end
 	Hud.onUpgrade = function()
 		if selected then
 			Server.request("UpgradeTower", selected)
