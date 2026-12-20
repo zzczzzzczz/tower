@@ -12,7 +12,6 @@ local Color = Ui.Color
 
 local Hud = {}
 Hud.onTowerButton = function(_typeName: string) end
-Hud.onSkip = function() end
 Hud.onUpgrade = function() end
 Hud.onSell = function() end
 Hud.onConfirmPlace = function() end
@@ -41,16 +40,6 @@ local cashLabel = Ui.label({
 	TextColor3 = Color.Gold,
 }, top)
 local statusLabel = Ui.label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 24), TextSize = 15 }, top)
-local skipButton = Ui.button({
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 84),
-	Size = UDim2.fromOffset(150, 36),
-	BackgroundColor3 = Color.Green,
-	Visible = false,
-}, gui, function()
-	Hud.onSkip()
-end)
-
 -- 가운데: 승리/패배
 local resultLabel = Ui.label({
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -216,7 +205,6 @@ local function refreshState()
 	local phase = State:GetAttribute("Phase")
 	waveLabel.Text = Text.get("Wave", { now = State:GetAttribute("Wave") or 0, max = #Config.Waves })
 	healthLabel.Text = Text.get("Base", { now = State:GetAttribute("BaseHealth") or 0, max = Config.BaseHealth })
-	skipButton.Visible = phase == "Countdown"
 	resultLabel.Visible = phase == "Victory" or phase == "Defeat"
 
 	if phase == "Countdown" then
@@ -237,7 +225,6 @@ function Hud.setVisible(visible: boolean)
 end
 
 function Hud.start()
-	Text.bind(skipButton, "StartNow")
 	Text.bind(confirmButton, "PlaceHere")
 	State.AttributeChanged:Connect(refreshState)
 	player:GetAttributeChangedSignal("Cash"):Connect(refreshSlots)

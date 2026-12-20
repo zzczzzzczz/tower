@@ -1,6 +1,7 @@
 -- 서버가 0.1초마다 알려 주는 이동 거리를 이용해 적을 매 프레임 부드럽게 움직입니다.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Path = require(ReplicatedStorage.Shared.Path)
@@ -11,12 +12,14 @@ local views = {} -- [Part] = { Estimated, Shown }
 local function addHealthBar(part: BasePart)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthBar"
-	gui.Size = UDim2.fromScale(math.max(3, part.Size.X), 0.5)
+	gui.Size = UDim2.fromOffset(112, 34)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y / 2 + 1, 0)
 	gui.AlwaysOnTop = true
+	gui.Enabled = false
 
 	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
+	back.Position = UDim2.new(0, 0, 1, -8)
+	back.Size = UDim2.new(1, 0, 0, 8)
 	back.BackgroundColor3 = Color3.fromRGB(40, 20, 20)
 	back.BorderSizePixel = 0
 	back.Parent = gui
@@ -26,12 +29,25 @@ local function addHealthBar(part: BasePart)
 	fill.BackgroundColor3 = Color3.fromRGB(90, 220, 90)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 24)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.3
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 16
+	label.Parent = gui
 	gui.Parent = part
 
-	part:GetAttributeChangedSignal("Health"):Connect(function()
+	local function updateHealth()
 		local ratio = (part:GetAttribute("Health") or 0) / (part:GetAttribute("MaxHealth") or 1)
 		fill.Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1)
-	end)
+		label.Text = string.format("%d / %d", part:GetAttribute("Health") or 0, part:GetAttribute("MaxHealth") or 0)
+	end
+	updateHealth()
+	part:GetAttributeChangedSignal("Health"):Connect(updateHealth)
+	part:GetAttributeChangedSignal("MaxHealth"):Connect(updateHealth)
+	return gui
 end
 
 local function track(part: Instance)
@@ -44,11 +60,15 @@ local function track(part: Instance)
 	part:GetAttributeChangedSignal("Distance"):Connect(function()
 		view.Estimated = part:GetAttribute("Distance") or view.Estimated
 	end)
-	addHealthBar(part)
+	view.HealthBar = addHealthBar(part)
 end
 
 function EnemyRenderer.start()
 	local folder = Workspace:WaitForChild("Enemies")
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = { folder }
+	local hovered = nil
 	folder.ChildAdded:Connect(track)
 	folder.ChildRemoved:Connect(function(part)
 		views[part] = nil
@@ -66,6 +86,25 @@ function EnemyRenderer.start()
 			local position, direction = Path.sample(view.Shown)
 			position += Vector3.new(0, part.Size.Y / 2 + 0.2, 0)
 			part.CFrame = CFrame.lookAt(position, position + direction)
+		end
+		local camera = Workspace.CurrentCamera
+		local nextHovered = nil
+		if camera and UserInputService.MouseEnabled then
+			local mouse = UserInputService:GetMouseLocation()
+			local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+			local hit = Workspace:Raycast(ray.Origin, ray.Direction * 1000, rayParams)
+			if hit then
+				nextHovered = hit.Instance
+			end
+		end
+		if nextHovered ~= hovered then
+			if hovered and views[hovered] then
+				views[hovered].HealthBar.Enabled = false
+			end
+			hovered = nextHovered
+			if hovered and views[hovered] then
+				views[hovered].HealthBar.Enabled = true
+			end
 		end
 	end)
 end

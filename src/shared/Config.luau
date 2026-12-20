@@ -6,6 +6,7 @@ Config.BaseHealth = 20
 Config.FirstCountdown = 20 -- 첫 웨이브 전 준비 시간(초)
 Config.Countdown = 12 -- 웨이브 사이 준비 시간(초)
 Config.ResultDelay = 6 -- 승패를 보여 준 뒤 메뉴로 돌아갈 때까지(초)
+Config.CashPerHealth = 0.2 -- 실제로 줄인 체력 1당 각 참가자가 받는 코인
 Config.WaveBonusBase = 50
 Config.WaveBonusPerWave = 10
 Config.HealthGrowth = 0.18 -- 웨이브마다 늘어나는 적 체력 비율
@@ -77,10 +78,10 @@ Config.Towers = {
 
 -- LeakDamage: 기지에 도착했을 때 깎이는 기지 체력
 Config.Enemies = {
-	Normal = { Health = 30, Speed = 10, Reward = 8, LeakDamage = 1, Size = 3, Color = Color3.fromRGB(220, 80, 70) },
-	Fast = { Health = 20, Speed = 18, Reward = 7, LeakDamage = 1, Size = 2.2, Color = Color3.fromRGB(245, 200, 60) },
-	Tank = { Health = 150, Speed = 6, Reward = 25, LeakDamage = 3, Size = 4.5, Color = Color3.fromRGB(110, 80, 160) },
-	Boss = { Health = 1200, Speed = 5, Reward = 200, LeakDamage = 10, Size = 7, Color = Color3.fromRGB(60, 30, 40) },
+	Normal = { Health = 30, Speed = 10, LeakDamage = 1, Size = 3, Color = Color3.fromRGB(220, 80, 70) },
+	Fast = { Health = 20, Speed = 18, LeakDamage = 1, Size = 2.2, Color = Color3.fromRGB(245, 200, 60) },
+	Tank = { Health = 150, Speed = 6, LeakDamage = 3, Size = 4.5, Color = Color3.fromRGB(110, 80, 160) },
+	Boss = { Health = 1200, Speed = 5, LeakDamage = 10, Size = 7, Color = Color3.fromRGB(60, 30, 40) },
 }
 
 -- 각 웨이브는 { 적 종류, 마릿수, 나오는 간격(초) } 묶음을 순서대로 내보냅니다.

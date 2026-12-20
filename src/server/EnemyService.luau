@@ -9,7 +9,7 @@ local Path = require(ReplicatedStorage.Shared.Path)
 local EnemyService = {}
 
 -- Main에서 지정하는 콜백
-EnemyService.onKilled = function(_info) end
+EnemyService.onDamaged = function(_amount) end
 EnemyService.onLeaked = function(_info) end
 
 local SYNC_INTERVAL = 0.1
@@ -81,10 +81,14 @@ function EnemyService.damage(enemy, amount: number)
 	if not enemies[enemy] then
 		return
 	end
-	enemy.Health -= amount
+	local actual = math.min(math.max(0, amount), enemy.Health)
+	if actual <= 0 then
+		return
+	end
+	enemy.Health -= actual
+	EnemyService.onDamaged(actual)
 	if enemy.Health <= 0 then
 		remove(enemy)
-		EnemyService.onKilled(enemy.Info)
 	else
 		enemy.Part:SetAttribute("Health", enemy.Health)
 	end
