@@ -113,6 +113,9 @@ function RoomService.startMatch(player: Player): (boolean, string?)
 		return false, "MatchBusy"
 	end
 	local players = members(id)
+	if #players < room:GetAttribute("Capacity") then
+		return false, "RoomNotReady"
+	end
 	for _, member in players do
 		if LoadoutService.isEmpty(member) then
 			return false, "LoadoutEmpty"
