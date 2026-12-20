@@ -15,7 +15,7 @@ local MatchService = {}
 
 local busy = false
 local baseHealth = 0
-local skipRequested = false
+local rewardRemainder = 0
 
 local function participants(): { Player }
 	local list = {}
@@ -50,10 +50,9 @@ local function spawnCharacter(player: Player)
 end
 
 local function countdown(seconds: number)
-	skipRequested = false
 	State:SetAttribute("Phase", "Countdown")
 	local deadline = os.clock() + seconds
-	while os.clock() < deadline and not skipRequested and not isOver() do
+	while os.clock() < deadline and not isOver() do
 		State:SetAttribute("Timer", math.ceil(deadline - os.clock()))
 		task.wait(0.1)
 	end
@@ -103,15 +102,10 @@ function MatchService.isPlaying(player: Player): boolean
 	return player:GetAttribute("InMatch") == true and (phase == "Countdown" or phase == "Wave")
 end
 
-function MatchService.skipCountdown(player: Player)
-	if MatchService.isPlaying(player) and State:GetAttribute("Phase") == "Countdown" then
-		skipRequested = true
-	end
-end
-
 -- 판이 끝나고 모두 메뉴로 돌아갈 때까지 기다립니다.
 function MatchService.run(players: { Player })
 	busy = true
+	rewardRemainder = 0
 	State:SetAttribute("Wave", 0)
 	State:SetAttribute("Phase", "Countdown")
 	setBaseHealth(Config.BaseHealth)
@@ -162,8 +156,13 @@ function MatchService.start()
 	State:SetAttribute("Timer", 0)
 	setBaseHealth(Config.BaseHealth)
 
-	EnemyService.onKilled = function(info)
-		rewardAll(info.Reward)
+	EnemyService.onDamaged = function(amount)
+		rewardRemainder += amount * Config.CashPerHealth
+		local whole = math.floor(rewardRemainder + 0.000001)
+		if whole > 0 then
+			rewardRemainder -= whole
+			rewardAll(whole)
+		end
 	end
 	EnemyService.onLeaked = function(info)
 		setBaseHealth(baseHealth - info.LeakDamage)
