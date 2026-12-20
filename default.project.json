@@ -55,7 +55,6 @@
         "LeaveRoom": { "$className": "RemoteFunction" },
         "StartMatch": { "$className": "RemoteFunction" },
         "SetLoadoutSlot": { "$className": "RemoteFunction" },
-        "SkipCountdown": { "$className": "RemoteEvent" },
         "TowerShot": { "$className": "RemoteEvent" }
       }
     },
