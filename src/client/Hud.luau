@@ -29,17 +29,28 @@ gui.Enabled = false
 local top = Ui.panel({
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.fromOffset(460, 68),
+	Size = UDim2.fromOffset(440, 78),
 	BackgroundTransparency = 0.15,
 }, gui)
-local waveLabel = Ui.label({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
-local healthLabel = Ui.label({ Position = UDim2.new(1 / 3, 0, 0, 6), Size = UDim2.new(1 / 3, 0, 0, 28) }, top)
-local cashLabel = Ui.label({
-	Position = UDim2.new(2 / 3, 0, 0, 6),
-	Size = UDim2.new(1 / 3, 0, 0, 28),
-	TextColor3 = Color.Gold,
+local waveLabel = Ui.label({ Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0, 30), TextSize = 23 }, top)
+local healthBar = Ui.panel({
+	Position = UDim2.fromOffset(12, 35),
+	Size = UDim2.new(1, -24, 0, 30),
+	BackgroundColor3 = Color.Gray,
+	ClipsDescendants = true,
 }, top)
-local statusLabel = Ui.label({ Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 24), TextSize = 15 }, top)
+local healthFill = Ui.create("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color.Green,
+	BorderSizePixel = 0,
+}, healthBar)
+local healthLabel = Ui.label({ Size = UDim2.fromScale(1, 1), TextSize = 18, TextStrokeTransparency = 0.5, ZIndex = 2 }, healthBar)
+local statusLabel = Ui.label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 88),
+	Size = UDim2.fromOffset(360, 28),
+	TextStrokeTransparency = 0.4,
+}, gui)
 -- 가운데: 승리/패배
 local resultLabel = Ui.label({
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -57,6 +68,23 @@ local bar = Ui.group({
 	Size = UDim2.fromOffset(700, 112),
 }, gui)
 Ui.row(bar, 8)
+local cashPanel = Ui.panel({
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -128),
+	Size = UDim2.fromOffset(260, 48),
+}, gui)
+local cashLabel = Ui.label({
+	Size = UDim2.fromScale(1, 1),
+	TextColor3 = Color.Gold,
+	TextSize = 28,
+}, cashPanel)
+local towersLabel = Ui.label({
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -180),
+	Size = UDim2.fromOffset(180, 26),
+	TextStrokeTransparency = 0.4,
+}, gui)
+Text.bind(towersLabel, "Towers")
 
 local slots = {}
 for index = 1, Config.LoadoutSlots do
@@ -92,14 +120,14 @@ end
 -- 편성 칸 위: 안내 문구와 터치용 설치 버튼
 local hintLabel = Ui.label({
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -132),
+	Position = UDim2.new(0.5, 0, 1, -210),
 	Size = UDim2.fromOffset(700, 24),
 	TextSize = 16,
 	TextStrokeTransparency = 0.4,
 }, gui)
 local confirmButton = Ui.button({
 	AnchorPoint = Vector2.new(0.5, 1),
-	Position = UDim2.new(0.5, 0, 1, -162),
+	Position = UDim2.new(0.5, 0, 1, -242),
 	Size = UDim2.fromOffset(160, 44),
 	BackgroundColor3 = Color.Green,
 	Visible = false,
@@ -205,13 +233,17 @@ local function refreshState()
 	local phase = State:GetAttribute("Phase")
 	waveLabel.Text = Text.get("Wave", { now = State:GetAttribute("Wave") or 0, max = #Config.Waves })
 	healthLabel.Text = Text.get("Base", { now = State:GetAttribute("BaseHealth") or 0, max = Config.BaseHealth })
+	healthFill.Size = UDim2.fromScale(math.clamp((State:GetAttribute("BaseHealth") or 0) / Config.BaseHealth, 0, 1), 1)
 	resultLabel.Visible = phase == "Victory" or phase == "Defeat"
 
 	if phase == "Countdown" then
-		statusLabel.Text = Text.get("NextWave", { seconds = State:GetAttribute("Timer") or 0 })
-	elseif phase == "Wave" then
-		statusLabel.Text = Text.get("Incoming")
+		statusLabel.TextColor3 = Color.White
+		statusLabel.Text = Text.get("FirstWave", { seconds = State:GetAttribute("Timer") or 0 })
+	elseif phase == "Wave" and State:GetAttribute("WaveSoon") then
+		statusLabel.TextColor3 = Color.Gold
+		statusLabel.Text = Text.get("WaveSoon", { seconds = Config.WaveWarning })
 	elseif phase == "Victory" or phase == "Defeat" then
+		statusLabel.TextColor3 = Color.White
 		statusLabel.Text = Text.get("ReturnToMenu")
 		resultLabel.Text = Text.get(phase)
 		resultLabel.TextColor3 = if phase == "Victory" then Color.Gold else Color.Red
